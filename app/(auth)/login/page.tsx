@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { Logo } from '@/components/ui/logo';
+import { EnvelopeIcon } from '@heroicons/react/24/outline';
+import { Logo, LogoMark } from '@/components/ui/logo';
 import { getSession, homeFor } from '@/lib/server/session';
 import { LoginForm } from './_components/LoginForm';
 
@@ -15,25 +16,33 @@ export default async function LoginPage() {
   return (
     <main className="flex min-h-screen w-full flex-col lg:flex-row">
       {/* Form column: header / centred content / footer, per spec */}
-      <section className="flex min-h-screen flex-1 flex-col justify-between lg:min-h-0">
-        <header className="p-8">
+      {/* Mobile spec: 48px/16px padding, logomark only, 24px title, no footer. Desktop spec: header / centred 360px / footer. */}
+      <section className="flex min-h-screen flex-1 flex-col gap-8 px-4 py-12 lg:min-h-0 lg:justify-between lg:gap-0 lg:p-0">
+        <header className="hidden lg:block lg:p-8">
           <Logo />
         </header>
 
-        <div className="mx-auto flex w-full max-w-[360px] flex-col gap-8 px-4 sm:px-0">
-          <div className="flex flex-col gap-3">
-            <h1 className="text-[30px] font-semibold leading-[38px] text-neutral-900">Sign in</h1>
-            <p className="text-base text-neutral-600">Monitor the transactions you finance, operate or verify.</p>
+        <div className="mx-auto flex w-full max-w-[360px] flex-col gap-8">
+          <div className="flex flex-col gap-6">
+            <LogoMark className="lg:hidden" />
+            <div className="flex flex-col gap-2 lg:gap-3">
+              <h1 className="text-2xl font-semibold leading-8 text-neutral-900 lg:text-[30px] lg:leading-[38px]">Sign in</h1>
+              <p className="text-base text-neutral-600">Monitor the transactions you finance, operate or verify.</p>
+            </div>
           </div>
           <LoginForm />
+          <p className="flex justify-center gap-1 text-sm text-neutral-600 lg:hidden">
+            Need access?
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="font-semibold text-brand-700">
+              Contact Prudent
+            </a>
+          </p>
         </div>
 
-        <footer className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2 p-8 text-sm text-neutral-600">
+        <footer className="hidden flex-wrap items-end justify-between gap-x-4 gap-y-2 p-8 text-sm text-neutral-600 lg:flex">
           <span className="whitespace-nowrap">© Prudent Monitoring {new Date().getFullYear()}</span>
           <a href={`mailto:${SUPPORT_EMAIL}`} className="inline-flex items-center gap-2 hover:text-neutral-900">
-            <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="text-neutral-500">
-              <path d="M3 7l9 6 9-6M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
+            <EnvelopeIcon className="h-4 w-4 text-neutral-500" aria-hidden />
             {SUPPORT_EMAIL}
           </a>
         </footer>

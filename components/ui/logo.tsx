@@ -1,3 +1,5 @@
+import { useId } from 'react';
+
 /**
  * Prudent Monitoring logo: a brand-gradient tile carrying a shield (independent
  * oversight) with a check (verified), next to the wordmark. Inline SVG so it is
@@ -5,6 +7,12 @@
  */
 
 export function LogoMark({ size = 32, className = '' }: { size?: number; className?: string }) {
+  // Gradient ids must be unique per instance: a hidden instance (e.g. the desktop
+  // header at mobile widths) would otherwise capture the id and the visible mark
+  // would reference a gradient inside a display:none subtree, which paints nothing.
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
+  const tile = `pm-tile-${uid}`;
+  const gloss = `pm-gloss-${uid}`;
   return (
     <svg
       width={size}
@@ -15,17 +23,17 @@ export function LogoMark({ size = 32, className = '' }: { size?: number; classNa
       role="img"
     >
       <defs>
-        <linearGradient id="pm-tile" x1="0" y1="0" x2="1" y2="1">
+        <linearGradient id={tile} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#7F56D9" />
           <stop offset="1" stopColor="#42307D" />
         </linearGradient>
-        <linearGradient id="pm-gloss" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={gloss} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#FFFFFF" stopOpacity="0.28" />
           <stop offset="1" stopColor="#FFFFFF" stopOpacity="0" />
         </linearGradient>
       </defs>
-      <rect width="32" height="32" rx="8" fill="url(#pm-tile)" />
-      <rect x="0.5" y="0.5" width="31" height="15" rx="7.5" fill="url(#pm-gloss)" />
+      <rect width="32" height="32" rx="8" fill={`url(#${tile})`} />
+      <rect x="0.5" y="0.5" width="31" height="15" rx="7.5" fill={`url(#${gloss})`} />
       {/* Shield */}
       <path
         d="M16 6.5l7 2.6v6.2c0 4.4-2.9 8.1-7 9.7-4.1-1.6-7-5.3-7-9.7V9.1l7-2.6z"
