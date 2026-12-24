@@ -64,3 +64,14 @@ Back as Prudent: Audit log shows every write from the demo, including the AI dra
 - Spec first: 440 tests, including Gherkin features for access control and the report lifecycle, written before the UI.
 - Cloudflare Workers via OpenNext, D1, R2, cron trigger, CI on GitHub Actions.
 - Ten ADRs under `docs/decisions` record the trade-offs.
+
+## After recording
+
+Recording the workflow changes the live data (a published report, a repayment). To return the live site to the brief's numbers before submitting:
+
+```bash
+npm run db:seed:remote
+BASE_URL=https://prudent-monitoring.carm-portal.workers.dev npm run demo:live
+```
+
+The first command reloads the seed (Investor A back to ₦130m, Investor B to ₦50m, one open shortfall alert). The second runs the risk check so live prices and the Meridian price alert exist, re-attaches the inspection PDF to Alpha's published report, and records the recommendation on the Meridian alert.
