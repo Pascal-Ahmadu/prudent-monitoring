@@ -49,14 +49,16 @@ export function LogoMark({ size = 32, className = '' }: { size?: number; classNa
   );
 }
 
-export function Logo({ className = '', compact = false }: { className?: string; compact?: boolean }) {
+export function Logo({ className = '', compact = false, tone = 'dark' }: { className?: string; compact?: boolean; tone?: 'dark' | 'light' }) {
+  const primary = tone === 'light' ? 'text-white' : 'text-neutral-900';
+  const secondary = tone === 'light' ? 'text-brand-100' : 'text-neutral-600';
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
       <LogoMark />
       {!compact && (
-        <span className="text-[17px] leading-none tracking-tight text-neutral-900">
+        <span className={`text-[17px] leading-none tracking-tight ${primary}`}>
           <span className="font-semibold">Prudent</span>
-          <span className="font-normal text-neutral-600"> Monitoring</span>
+          <span className={`font-normal ${secondary}`}> Monitoring</span>
         </span>
       )}
     </span>
