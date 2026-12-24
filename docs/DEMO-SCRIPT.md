@@ -1,8 +1,6 @@
-# Demo script (8 to 10 minutes)
+# Demo script (5 minutes, the brief's limit)
 
-A click path for the walkthrough video. Reset the data first so the numbers match: `npm run db:reset`, then restart `npm run dev`.
-
-Accounts (all passwords follow the same pattern):
+Record on the live site, https://prudent-monitoring.carm-portal.workers.dev, in a clean browser window at 1280 wide or more. Before you start: `npm run db:seed:remote` then `npm run demo:live:remote`, so the numbers match the brief and the evidence file and recommendation are in place. Keep three tabs signed in beforehand (Prudent, Investor A, Alpha) so switching costs nothing on camera.
 
 | Portal | Email | Password |
 | --- | --- | --- |
@@ -10,68 +8,70 @@ Accounts (all passwords follow the same pattern):
 | Investor A | investor.a@prudent.test | InvestorA!2026 |
 | Investee: Alpha Commodities | alpha@prudent.test | Alpha!2026 |
 
-## 1. The problem in one sentence (30 s)
+Timings are cumulative. If you run over in one section, cut the words, not the clicks.
 
-Prudent verifies commodity-trade deals that investors finance. Today that lives in spreadsheets and email. This platform gives each party one live view of the same facts, with Prudent in control of what is published.
+## 0:00 Open on the Prudent dashboard (20 s)
 
-## 2. Prudent dashboard (1 min)
+Say: "Prudent Monitoring. Prudent verifies commodity deals that investors finance. Three portals share one record. Prudent decides what gets published. This is the live site on Cloudflare."
 
-Sign in as Prudent.
+## 0:20 Dashboard (40 s)
 
-- Greeting, four KPI cards, portfolio health gauge, capital flows chart. Point out "vs last month" is computed from the audit log and repayments, not typed in.
-- Commodity prices card: soybeans is a live CBOT quote via Yahoo Finance, sesame and lithium are simulated and labelled as such (no credible free feed). Prices refresh every six hours on a Cloudflare cron.
-- Open alerts card: the rules engine raised these, nobody typed them.
+Point, do not click, except the last line.
 
-## 3. Transactions and the detail page (2 min)
+- KPI cards: "Deployed, repaid, outstanding, all computed from the records, nothing typed in."
+- Commodity prices card: "Soybeans is a live CBOT quote through Yahoo Finance, converted at a live naira rate. Sesame and lithium have no credible free feed, so they are simulated and labelled as such everywhere."
+- Open alerts: "The rules engine raised these. Alpha is 20 percent short of plan, which is the shortfall in the brief."
+- Click Run risk check, confirm. "Same job the six-hourly schedule runs: refresh prices, run every rule."
 
-- Transactions tab, submenu with Transactions, Monitoring reports, Repayments. Sort a column, filter by date range, show the URL carries the state.
-- Open Horizon Trading.
-- Add a milestone, record a repayment: outstanding exposure and the chart update.
-- Draft a report with a verified volume of 95 MT. Verify it (confirmation). Attach a photo as evidence. Publish it (confirmation explains that the procurement rule re-runs).
-- The report is now visible to the investor and investee; the draft never was.
+## 1:00 The workflow on Horizon Trading (1 min 45 s)
 
-## 4. Alerts and AI drafting (1.5 min)
+Transactions tab, open Horizon Trading.
 
-- Alerts tab: status tabs, severity and rule filters.
-- Acknowledge the procurement shortfall (confirmation).
-- Recommend: click Draft with AI. Show that every number in the draft comes from the transaction's facts, then edit a word and send it to the investor.
-- Resolve with a note; the note lands in the audit log.
+1. **Record repayment** of ₦5,000,000 dated today. Say: "Outstanding exposure and the capital chart update from the record." (Step 8 of the brief.)
+2. **Draft report**: title "Site visit, Kano depot", one line of narrative, verified volume 95. Save. Say: "A draft. Investors cannot see it."
+3. **Evidence** on that row: attach any photo or PDF. Say: "Supporting evidence, stored in R2, served only to parties on this deal."
+4. **Verify**, confirm. **Publish**, confirm. Say: "Published records are versioned and immutable; amendments carry a reason. Publishing re-runs the procurement rule for this deal."
 
-## 5. Access control, the investor view (1.5 min)
+## 2:45 Alerts and the AI draft (45 s)
 
-Sign out, sign in as Investor A.
+Alerts tab.
 
-- Portfolio dashboard shows only the two deals Investor A finances; Meridian Minerals (Investor B) does not exist here.
-- Alerts page shows Prudent's recommendation from step 4, read-only.
-- Market page: exchange rate, price chart, market versus projected price, verified stock at market versus plan.
-- Try the URL of Meridian's transaction: 404, not 403, so existence is never leaked.
+- On Alpha's procurement shortfall: **Acknowledge**, confirm.
+- **Recommend**. Click Draft with AI. Say: "The model only sees the alert's facts; every number in this draft is from the record. Nothing is saved until I send it." Change one word, **Send to investor**.
 
-## 6. The investee view (45 s)
+## 3:30 Investor A (50 s)
 
-Sign in as Alpha Commodities.
+Switch to the Investor A tab.
 
-- Overview over its own transactions only, "Who can see this" card.
-- Risks page, read-only, with Prudent's recommendation.
-- Access page: which investors see which transaction and what they get.
+- Portfolio: "Only the two deals Investor A finances. Exposure ₦130 million, as the brief specifies." Meridian Minerals is not here.
+- Alerts: the recommendation you just sent, read-only.
+- Paste `/investor/transactions/txn-3` into the address bar. "Meridian is Investor B's deal. Not forbidden, not found: an investor cannot even learn it exists."
+- Market tab: "Exchange rate, price history, market against projected price, verified stock at market."
 
-## 7. Audit log and settings (30 s)
+## 4:20 Alpha Commodities (20 s)
 
-Back as Prudent: Audit log shows every write from the demo, including the AI draft request. Settings: personal info, password.
+Switch to the Alpha tab.
 
-## 8. How it is built (1 min, over the repo)
+- Overview: its own transactions only; "Who can see this" card.
+- Open the Alpha transaction: the published report with the inspection PDF, the alert, and Prudent's recommendation. Say: "Investees see what is recorded about them, and who has access, but they cannot revoke it."
 
-- Hexagonal: `lib/domain` (pure rules, money in kobo), `lib/app` (use cases with access control), adapters for D1, R2, Yahoo, Anthropic.
-- Spec first: 440 tests, including Gherkin features for access control and the report lifecycle, written before the UI.
-- Cloudflare Workers via OpenNext, D1, R2, cron trigger, CI on GitHub Actions.
-- Ten ADRs under `docs/decisions` record the trade-offs.
+## 4:40 Close (20 s)
+
+Say, over the repo or the technical document: "Hexagonal: pure domain rules, use cases that enforce scope and write the audit log, adapters for D1, R2, Yahoo and Anthropic. 476 tests, including Gherkin features written before any screen. Deployed on Cloudflare Workers with a cron trigger and CI. Trade-offs, hours and AI use are in the technical document."
+
+Stop recording.
 
 ## After recording
 
-Recording the workflow changes the live data (a published report, a repayment). To return the live site to the brief's numbers before submitting:
+Recording changes the live data (a repayment, a published report). Put it back before submitting:
 
 ```bash
 npm run db:seed:remote
 npm run demo:live:remote
 ```
 
-The first command reloads the seed (Investor A back to ₦130m, Investor B to ₦50m, one open shortfall alert). The second runs the risk check so live prices and the Meridian price alert exist, re-attaches the inspection PDF to Alpha's published report, and records the recommendation on the Meridian alert.
+The first reloads the seed (Investor A ₦130m, Investor B ₦50m, one open shortfall alert). The second runs the risk check so live prices and Meridian's price alert exist, re-attaches the inspection PDF to Alpha's published report, and records the recommendation on the Meridian alert. Then sign in as Investor A once and confirm ₦130m.
+
+## Rehearsal
+
+Run through it twice with a timer before recording. The first pass finds the slow clicks (the AI draft takes a few seconds; keep talking). The second pass is the one to record. If the AI draft is slow or unavailable, type the recommendation by hand and say the model is optional; the feature degrades to the plain form.
