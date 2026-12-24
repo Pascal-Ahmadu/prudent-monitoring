@@ -54,8 +54,8 @@ export default async function PortalLayout({ children }: LayoutProps<'/'>) {
       {/* Fixed to the top while scrolling; bar height is the spec's 72px raised by 50% to 108px. */}
       <header className="sticky top-0 z-30 bg-brand-700 text-white">
         <div className="mx-auto flex h-[108px] w-full max-w-[1280px] items-center justify-between gap-4 px-4 sm:px-8">
-          <div className="flex items-center gap-4">
-            <Link href={items[0].href} aria-label="Prudent Monitoring home">
+          <div className="flex h-full items-stretch gap-4">
+            <Link href={items[0].href} aria-label="Prudent Monitoring home" className="flex items-center">
               <Logo tone="light" height={48} />
             </Link>
             <PortalNav items={items} />

@@ -61,6 +61,8 @@ type Props = {
   format: AxisFormat;
   /** 'line' = Chart-01, 'bar' = Chart-03 (horizontal groups), 'column' = Chart-04 (vertical groups). */
   kind?: 'line' | 'bar' | 'column';
+  /** For narrow (282px) slots: stats in a two-column grid with 20px values instead of a 48px-gap row of 30px values. */
+  compact?: boolean;
 };
 
 const FORMATTERS: Record<AxisFormat, (v: number) => string> = {
@@ -78,7 +80,7 @@ function niceMax(raw: number, format: AxisFormat): number {
   return Math.max(unit * steps, Math.ceil(raw / unit) * unit);
 }
 
-export function ChartCard({ title, description, stats, series, labels, format, kind = 'line' }: Props) {
+export function ChartCard({ title, description, stats, series, labels, format, kind = 'line', compact = false }: Props) {
   const formatValue = FORMATTERS[format];
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [openMenu, setOpenMenu] = useState<string | null>(null);
@@ -103,14 +105,14 @@ export function ChartCard({ title, description, stats, series, labels, format, k
       </header>
 
       <div className="flex flex-col gap-3 px-5 py-4">
-        <div className="flex flex-wrap items-start gap-x-12 gap-y-4">
+        <div className={compact ? 'flex flex-col divide-y divide-[#F1F1F1]' : 'flex flex-wrap items-start gap-x-12 gap-y-4'}>
           {stats.map((stat) => {
             const isHidden = hidden.has(stat.key);
             const hasSeries = series.some((s) => s.key === stat.key);
             const menuId = `${baseId}-${stat.key}`;
             const up = stat.change !== null && stat.change >= 0;
             return (
-              <div key={stat.key} className="relative flex flex-col gap-2">
+              <div key={stat.key} className={compact ? 'relative flex items-center justify-between gap-3 py-1.5' : 'relative flex flex-col gap-2'}>
                 <button
                   type="button"
                   aria-haspopup={hasSeries ? 'menu' : undefined}
@@ -118,7 +120,7 @@ export function ChartCard({ title, description, stats, series, labels, format, k
                   aria-controls={hasSeries ? menuId : undefined}
                   disabled={!hasSeries}
                   onClick={() => setOpenMenu((m) => (m === stat.key ? null : stat.key))}
-                  className={`inline-flex items-center gap-2 text-sm leading-5 ${isHidden ? 'text-[#A3A3A3] line-through' : 'text-[#292929]'}`}
+                  className={`inline-flex items-center gap-2 text-left text-sm leading-5 ${isHidden ? 'text-[#A3A3A3] line-through' : 'text-[#292929]'}`}
                 >
                   {stat.label}
                   <ChevronDownIcon className="h-3 w-3" aria-hidden />
@@ -138,16 +140,18 @@ export function ChartCard({ title, description, stats, series, labels, format, k
                     </button>
                   </div>
                 ) : null}
-                <span className="text-[30px] font-semibold leading-[38px] text-[#292929]">{stat.value}</span>
-                {stat.change !== null ? (
-                  <span className={`inline-flex items-center gap-1 text-sm leading-5 ${up ? 'text-[#10A957]' : 'text-[#FF5E5E]'}`}>
-                    {up ? <ArrowTrendingUpIcon className="h-5 w-5" aria-hidden /> : <ArrowTrendingDownIcon className="h-5 w-5" aria-hidden />}
-                    {`${up ? '+' : ''}${(stat.change * 100).toFixed(1)}%`}
-                    {stat.changeLabel ? <span className="text-[#525252]"> {stat.changeLabel}</span> : null}
-                  </span>
-                ) : (
-                  <span className="text-sm leading-5 text-[#A3A3A3]">No prior data</span>
-                )}
+                <span className={compact ? 'flex shrink-0 items-baseline gap-2' : 'contents'}>
+                  <span className={compact ? 'text-xl font-semibold leading-7 text-[#292929]' : 'text-[30px] font-semibold leading-[38px] text-[#292929]'}>{stat.value}</span>
+                  {stat.change !== null ? (
+                    <span className={`inline-flex items-center gap-1 whitespace-nowrap leading-5 ${compact ? 'text-xs' : 'text-sm'} ${up ? 'text-[#10A957]' : 'text-[#FF5E5E]'}`}>
+                      {up ? <ArrowTrendingUpIcon className="h-5 w-5 shrink-0" aria-hidden /> : <ArrowTrendingDownIcon className="h-5 w-5 shrink-0" aria-hidden />}
+                      {`${up ? '+' : ''}${(stat.change * 100).toFixed(1)}%`}
+                      {stat.changeLabel && !compact ? <span className="text-[#525252]"> {stat.changeLabel}</span> : null}
+                    </span>
+                  ) : (
+                    <span className={`whitespace-nowrap leading-5 text-[#A3A3A3] ${compact ? 'text-xs' : 'text-sm'}`}>{compact ? 'No prior' : 'No prior data'}</span>
+                  )}
+                </span>
               </div>
             );
           })}
@@ -161,7 +165,7 @@ export function ChartCard({ title, description, stats, series, labels, format, k
           <ColumnPlot title={title} series={visible} labels={labels} max={max} formatValue={formatValue} />
         )}
 
-        <div className="flex flex-wrap items-center gap-4 pt-2">
+        <div className={compact ? 'grid grid-cols-2 gap-x-3 gap-y-1 pt-2' : 'flex flex-wrap items-center gap-4 pt-2'}>
           {series.map((s) => (
             <button
               key={s.key}

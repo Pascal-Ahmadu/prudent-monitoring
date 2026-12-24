@@ -5,6 +5,7 @@ import { ActivityGauge } from '@/components/charts/ActivityGauge';
 import { ChartCard } from '@/components/charts/ChartCard';
 import { CHART_COLORS } from '@/components/charts/palette';
 import { AlertList } from '@/components/portal/AlertList';
+import { Greeting } from '@/components/portal/Greeting';
 import { ButtonLink } from '@/components/ui/button';
 import { Container } from '@/components/ui/container';
 import { KpiCard } from '@/components/ui/kpi-card';
@@ -30,12 +31,27 @@ const toMillions = (kobo: number) => kobo / 100 / 1_000_000;
 const monthLabel = (ym: string) => MONTH_LABELS[Number(ym.slice(5, 7)) - 1];
 const millions = (v: number) => `₦${v.toFixed(0)}m`;
 
+/** Shell shared by the non-chart cards so every row uses the same #FDFDFD / #DCDCDC card. */
+function CardShell({ title, description, children, className = '' }: { title: string; description: string; children: React.ReactNode; className?: string }) {
+  return (
+    <section className={`flex w-full flex-col rounded-lg border border-[#DCDCDC] bg-[#FDFDFD] ${className}`}>
+      <header className="flex flex-col gap-0.5 border-b border-[#DCDCDC] px-5 py-4">
+        <h2 className="text-xl font-bold leading-[30px] text-[#292929]">{title}</h2>
+        <p className="text-sm leading-5 text-[#525252]">{description}</p>
+      </header>
+      {children}
+    </section>
+  );
+}
+
 /**
- * Prudent dashboard laid out as a grid inside the 1280px container:
- *   row 1: portfolio-health gauge (240px) + Capital flows card (Chart-01)
- *   row 2: Commodity prices (Chart-01) | Monitoring activity (Chart-04)
- *   row 3: Capital by transaction (Chart-03), full width
- *   row 4: filters bar + transactions table
+ * Prudent dashboard. Every paired row follows the gauge row's proportion:
+ * a 282px card on the left and the wide card on the right, equal height.
+ *   KPI row (four cards)
+ *   Portfolio health | Capital flows (Chart-01)
+ *   Open alerts      | Commodity prices (Chart-01)
+ *   Monitoring activity (Chart-04, compact) | Capital by transaction (Chart-03)
+ *   Filters + transactions table
  */
 export default async function PrudentDashboard({ searchParams }: { searchParams: Promise<Search> }) {
   const session = await requireSession('prudent');
@@ -48,14 +64,16 @@ export default async function PrudentDashboard({ searchParams }: { searchParams:
   const requestedPage = Math.max(1, Number.parseInt(first(sp.page) || '1', 10) || 1);
 
   const { app, store } = await getServices();
-  const [views, snapshots, fxRates, audit, investees, investors] = await Promise.all([
+  const [views, snapshots, fxRates, audit, investees, investors, user] = await Promise.all([
     app.listTransactions(session),
     store.priceSnapshots.all(),
     store.fxRates.all(),
     app.listAuditLog(session),
     store.investees.all(),
     store.investors.all(),
+    store.users.get(session.userId),
   ]);
+  const firstName = (user?.name ?? 'there').split(/\s+/)[0];
 
   // KPI deltas: how a cumulative count stood at the end of last month versus now.
   const prevMonthEnd = `${monthsEndingAt(new Date().toISOString(), 2)[0]}-99`;
@@ -74,6 +92,11 @@ export default async function PrudentDashboard({ searchParams }: { searchParams:
   const verifiedVolume = verifiedViews.reduce((s, v) => s + (v.metrics.verifiedActualVolume ?? 0), 0);
   const milestones = views.flatMap((v) => v.milestones);
   const milestonesDone = milestones.filter((m) => m.status === 'done').length;
+  const priorVerifiedVolume = views.reduce((s, v) => {
+    const published = v.reports.filter((r) => r.status === 'published' && r.publishedAt !== null && r.publishedAt.slice(0, 10) <= prevMonthEnd && r.verifiedActualVolume !== null);
+    const latestPrior = published.sort((a, b) => (a.publishedAt! < b.publishedAt! ? 1 : -1))[0];
+    return s + (latestPrior?.verifiedActualVolume ?? 0);
+  }, 0);
 
   const now = new Date().toISOString();
   const months = monthsEndingAt(now, MONTHS_SHOWN);
@@ -82,6 +105,7 @@ export default async function PrudentDashboard({ searchParams }: { searchParams:
   const priceSeries = monthlyPriceSeries(snapshots, fxRates, months);
   const latest = latestPrices(snapshots, fxRates);
   const activity = monthlyActivity(audit, months);
+  const openAlerts = views.flatMap((v) => v.alerts).filter((a) => a.status !== 'resolved');
 
   // Per-transaction figures for the horizontal bar chart (₦ millions).
   const perTxn = views.map((v) => ({
@@ -106,11 +130,15 @@ export default async function PrudentDashboard({ searchParams }: { searchParams:
   const page = Math.min(requestedPage, pageCount);
   const rows = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
+  const rowClass = 'flex flex-col gap-6 lg:flex-row lg:items-stretch';
+  const narrowClass = 'lg:w-[282px] lg:shrink-0';
+  const wideClass = 'flex min-w-0 flex-1';
+
   return (
     <>
       <Container>
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <h1 className="text-[30px] font-semibold leading-[38px] text-neutral-900">Dashboard</h1>
+          <Greeting name={firstName} subtitle={`Here is where the ${views.length} monitored transaction${views.length === 1 ? '' : 's'} stand`} />
           <div className="flex items-center gap-3">
             <ButtonLink href="/prudent/export" variant="secondary" size="md">
               <ArrowUpTrayIcon className="h-5 w-5 text-neutral-700" aria-hidden />
@@ -124,7 +152,7 @@ export default async function PrudentDashboard({ searchParams }: { searchParams:
         </div>
       </Container>
 
-      {/* KPI cards: four equal cards, 20px gap */}
+      {/* KPI cards: four across, 20px gap */}
       <Container>
         <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
           <KpiCard
@@ -149,14 +177,7 @@ export default async function PrudentDashboard({ searchParams }: { searchParams:
             icon={ScaleIcon}
             label="Verified procurement"
             value={`${verifiedVolume.toLocaleString('en-US')} MT`}
-            change={(() => {
-              const prior = views.reduce((s, v) => {
-                const published = v.reports.filter((r) => r.status === 'published' && r.publishedAt !== null && r.publishedAt.slice(0, 10) <= prevMonthEnd && r.verifiedActualVolume !== null);
-                const latestPrior = published.sort((a, b) => (a.publishedAt! < b.publishedAt! ? 1 : -1))[0];
-                return s + (latestPrior?.verifiedActualVolume ?? 0);
-              }, 0);
-              return prior > 0 ? (verifiedVolume - prior) / prior : null;
-            })()}
+            change={priorVerifiedVolume > 0 ? (verifiedVolume - priorVerifiedVolume) / priorVerifiedVolume : null}
             changeLabel="vs last month"
             href="/prudent/transactions"
             hrefLabel="View procurement"
@@ -174,14 +195,10 @@ export default async function PrudentDashboard({ searchParams }: { searchParams:
         </div>
       </Container>
 
-      {/* Row 1: gauge + capital flows */}
+      {/* Row 1: portfolio health | capital flows */}
       <Container>
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-stretch">
-          <section className="flex w-full flex-col rounded-lg border border-[#DCDCDC] bg-[#FDFDFD] lg:w-[282px] lg:shrink-0">
-            <header className="flex flex-col gap-0.5 border-b border-[#DCDCDC] px-5 py-4">
-              <h2 className="text-xl font-bold leading-[30px] text-[#292929]">Portfolio health</h2>
-              <p className="text-sm leading-5 text-[#525252]">Repaid, verified and delivered, as shares of what was planned.</p>
-            </header>
+        <div className={rowClass}>
+          <CardShell title="Portfolio health" description="Repaid, verified and delivered, as shares of what was planned." className={narrowClass}>
             <div className="flex flex-1 flex-col justify-center px-5 py-4">
               <ActivityGauge
                 rings={[
@@ -193,9 +210,9 @@ export default async function PrudentDashboard({ searchParams }: { searchParams:
                 centreLabel={`${formatNairaCompact(deployed - repaid)} outstanding of ${formatNairaCompact(deployed)}`}
               />
             </div>
-          </section>
+          </CardShell>
 
-          <div className="flex min-w-0 flex-1">
+          <div className={wideClass}>
             <ChartCard
               title="Capital flows"
               description="Cumulative capital deployed, principal repaid and outstanding exposure across every monitored transaction, month by month. Computed from recorded transactions and repayments."
@@ -216,90 +233,92 @@ export default async function PrudentDashboard({ searchParams }: { searchParams:
         </div>
       </Container>
 
-      {/* Row 2: commodity prices | monitoring activity, 7:5 */}
+      {/* Row 2: open alerts | commodity prices */}
       <Container>
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 [&>*:first-child]:lg:col-span-7 [&>*:last-child]:lg:col-span-5">
-          <ChartCard
-            title="Commodity prices"
-            description="Latest stored market price per commodity in naira per tonne, converted at the stored USD/NGN rate. Simulated series are indicative only and labelled; prices refresh every six hours."
-            labels={monthLabels}
-            format="naira-thousands"
-            stats={latest.map((p) => ({
-              key: p.commodity,
-              label: `${COMMODITY_LABEL[p.commodity] ?? p.commodity}${p.isSimulated ? ' (simulated)' : ''}`,
-              value: p.latestKobo === null ? '—' : formatNairaCompact(p.latestKobo),
-              change: p.change,
-              changeLabel: 'vs previous quote',
-            }))}
-            series={COMMODITIES.map((c, i) => ({
-              key: c,
-              label: COMMODITY_LABEL[c] ?? c,
-              color: CHART_COLORS[i],
-              values: priceSeries[c].map((k) => (k === null ? null : k / 100 / 1000)),
-            }))}
-          />
-          <ChartCard
-            kind="column"
-            title="Monitoring activity"
-            description="What Prudent recorded each month, counted from the audit log: transactions created, reports published, repayments recorded, alerts raised and recommendations made."
-            labels={monthLabels}
-            format="count"
-            stats={ACTIVITY_ACTIONS.map((a) => ({
-              key: a.key,
-              label: a.label,
-              value: String(sum(activity[a.key])),
-              change: lastMonthChange(activity[a.key]),
-              changeLabel: 'vs last month',
-            }))}
-            series={ACTIVITY_ACTIONS.map((a, i) => ({ key: a.key, label: a.label, color: CHART_COLORS[i], values: activity[a.key] }))}
-          />
+        <div className={rowClass}>
+          <CardShell title="Open alerts" description="Unresolved risks raised by the rules engine, newest first." className={narrowClass}>
+            <div className="min-h-0 flex-1 overflow-y-auto">
+              <AlertList
+                alerts={openAlerts}
+                recommendations={views.flatMap((v) => v.recommendations)}
+                transactionLabel={(id) => {
+                  const v = views.find((x) => x.transaction.id === id);
+                  return v ? { label: v.investee.name, href: `/prudent/transactions/${id}` } : null;
+                }}
+                emptyTitle="No open alerts"
+              />
+            </div>
+          </CardShell>
+
+          <div className={wideClass}>
+            <ChartCard
+              title="Commodity prices"
+              description="Latest stored market price per commodity in naira per tonne, converted at the stored USD/NGN rate. Simulated series are indicative only and labelled; prices refresh every six hours."
+              labels={monthLabels}
+              format="naira-thousands"
+              stats={latest.map((p) => ({
+                key: p.commodity,
+                label: `${COMMODITY_LABEL[p.commodity] ?? p.commodity}${p.isSimulated ? ' (simulated)' : ''}`,
+                value: p.latestKobo === null ? '—' : formatNairaCompact(p.latestKobo),
+                change: p.change,
+                changeLabel: 'vs previous quote',
+              }))}
+              series={COMMODITIES.map((c, i) => ({
+                key: c,
+                label: COMMODITY_LABEL[c] ?? c,
+                color: CHART_COLORS[i],
+                values: priceSeries[c].map((k) => (k === null ? null : k / 100 / 1000)),
+              }))}
+            />
+          </div>
         </div>
       </Container>
 
-      {/* Row 3: per-transaction bars | open alerts, 7:5 */}
+      {/* Row 3: monitoring activity | capital by transaction */}
       <Container>
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 [&>*:first-child]:lg:col-span-7 [&>*:last-child]:lg:col-span-5">
-        <ChartCard
-          kind="bar"
-          title="Capital by transaction"
-          description="For each monitored transaction: capital deployed, principal repaid, outstanding exposure, and the verified stock valued at today's market price and at the projected selling price. ₦ millions."
-          labels={perTxn.map((t) => t.label)}
-          format="naira-millions"
-          stats={[
-            { key: 'deployed', label: 'Deployed', value: millions(totalOf('deployed')), change: monthOverMonth(sixMonths, 'deployedKobo'), changeLabel: 'vs last month' },
-            { key: 'repaid', label: 'Repaid', value: millions(totalOf('repaid')), change: monthOverMonth(sixMonths, 'repaidKobo'), changeLabel: 'vs last month' },
-            { key: 'outstanding', label: 'Outstanding', value: millions(totalOf('outstanding')), change: monthOverMonth(sixMonths, 'outstandingKobo'), changeLabel: 'vs last month' },
-            { key: 'stockAtMarket', label: 'Stock at market', value: millions(totalOf('stockAtMarket')), change: null },
-            { key: 'stockAtPlan', label: 'Stock at plan', value: millions(totalOf('stockAtPlan')), change: null },
-          ]}
-          series={[
-            { key: 'deployed', label: 'Deployed', color: CHART_COLORS[0], values: perTxn.map((t) => t.deployed) },
-            { key: 'repaid', label: 'Repaid', color: CHART_COLORS[1], values: perTxn.map((t) => t.repaid) },
-            { key: 'outstanding', label: 'Outstanding', color: CHART_COLORS[2], values: perTxn.map((t) => t.outstanding) },
-            { key: 'stockAtMarket', label: 'Stock at market', color: CHART_COLORS[3], values: perTxn.map((t) => t.stockAtMarket) },
-            { key: 'stockAtPlan', label: 'Stock at plan', color: CHART_COLORS[4], values: perTxn.map((t) => t.stockAtPlan) },
-          ]}
-        />
-
-        <section className="flex w-full flex-col rounded-lg border border-[#DCDCDC] bg-[#FDFDFD]">
-          <header className="flex flex-col gap-0.5 border-b border-[#DCDCDC] px-5 py-4">
-            <h2 className="text-xl font-bold leading-[30px] text-[#292929]">Open alerts</h2>
-            <p className="text-sm leading-5 text-[#525252]">
-              Risks raised automatically by the rules engine and not yet resolved, newest first. Recommendations recorded against an alert appear beneath it.
-            </p>
-          </header>
-          <div className="min-h-0 flex-1 overflow-y-auto">
-            <AlertList
-              alerts={views.flatMap((v) => v.alerts).filter((a) => a.status !== 'resolved')}
-              recommendations={views.flatMap((v) => v.recommendations)}
-              transactionLabel={(id) => {
-                const v = views.find((x) => x.transaction.id === id);
-                return v ? { label: v.investee.name, href: `/prudent/transactions/${id}` } : null;
-              }}
-              emptyTitle="No open alerts"
+        <div className={rowClass}>
+          <div className={`flex ${narrowClass}`}>
+            <ChartCard
+              kind="column"
+              compact
+              title="Monitoring activity"
+              description="What Prudent recorded each month, counted from the audit log."
+              labels={monthLabels}
+              format="count"
+              stats={ACTIVITY_ACTIONS.map((a) => ({
+                key: a.key,
+                label: a.label,
+                value: String(sum(activity[a.key])),
+                change: lastMonthChange(activity[a.key]),
+                changeLabel: 'vs last month',
+              }))}
+              series={ACTIVITY_ACTIONS.map((a, i) => ({ key: a.key, label: a.label, color: CHART_COLORS[i], values: activity[a.key] }))}
             />
           </div>
-        </section>
+
+          <div className={wideClass}>
+            <ChartCard
+              kind="bar"
+              title="Capital by transaction"
+              description="For each monitored transaction: capital deployed, principal repaid, outstanding exposure, and the verified stock valued at today's market price and at the projected selling price. ₦ millions."
+              labels={perTxn.map((t) => t.label)}
+              format="naira-millions"
+              stats={[
+                { key: 'deployed', label: 'Deployed', value: millions(totalOf('deployed')), change: monthOverMonth(sixMonths, 'deployedKobo'), changeLabel: 'vs last month' },
+                { key: 'repaid', label: 'Repaid', value: millions(totalOf('repaid')), change: monthOverMonth(sixMonths, 'repaidKobo'), changeLabel: 'vs last month' },
+                { key: 'outstanding', label: 'Outstanding', value: millions(totalOf('outstanding')), change: monthOverMonth(sixMonths, 'outstandingKobo'), changeLabel: 'vs last month' },
+                { key: 'stockAtMarket', label: 'Stock at market', value: millions(totalOf('stockAtMarket')), change: null },
+                { key: 'stockAtPlan', label: 'Stock at plan', value: millions(totalOf('stockAtPlan')), change: null },
+              ]}
+              series={[
+                { key: 'deployed', label: 'Deployed', color: CHART_COLORS[0], values: perTxn.map((t) => t.deployed) },
+                { key: 'repaid', label: 'Repaid', color: CHART_COLORS[1], values: perTxn.map((t) => t.repaid) },
+                { key: 'outstanding', label: 'Outstanding', color: CHART_COLORS[2], values: perTxn.map((t) => t.outstanding) },
+                { key: 'stockAtMarket', label: 'Stock at market', color: CHART_COLORS[3], values: perTxn.map((t) => t.stockAtMarket) },
+                { key: 'stockAtPlan', label: 'Stock at plan', color: CHART_COLORS[4], values: perTxn.map((t) => t.stockAtPlan) },
+              ]}
+            />
+          </div>
         </div>
       </Container>
 
