@@ -363,16 +363,18 @@ export const createMonitoringApp: CreateMonitoringApp = ({ store, clock, ids }) 
       requirePrudent(session);
       const data = parseOrThrow(newEvidenceSchema, input);
       const report = await loadReport(data.reportId);
-      if (report.status === 'published') {
-        throw new InvalidTransitionError('Evidence cannot be added to a published report; amend it instead');
-      }
       const evidence = await store.evidence.insert({
         id: ids.next('ev'),
         ...data,
         uploadedAt: clock.now(),
         uploadedBy: session.userId,
       });
-      await audit(session.userId, 'evidence.added', 'evidence', evidence.id, { reportId: report.id, fileName: data.fileName });
+      // Evidence does not change the findings, so a published report keeps its version; the
+      // addition is still part of the report's traceable history, recorded as an amendment event.
+      if (report.status === 'published') {
+        await reportEvent(report.id, 'amended', report.version, session.userId, `Evidence attached: ${data.fileName}`);
+      }
+      await audit(session.userId, 'evidence.added', 'evidence', evidence.id, { reportId: report.id, fileName: data.fileName, reportStatus: report.status });
       return evidence;
     },
 

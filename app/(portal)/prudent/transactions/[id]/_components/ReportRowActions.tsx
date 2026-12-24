@@ -75,12 +75,10 @@ export function ReportRowActions({ report, transactionId, volumeUnit, uploadsEna
             Edit
           </button>
         ) : null}
-        {report.status !== 'published' ? (
-          <button type="button" onClick={() => setEvidenceOpen(true)} className={secondary} disabled={!uploadsEnabled} title={uploadsEnabled ? undefined : 'File storage is not configured'}>
-            <PaperClipIcon className="h-4 w-4" aria-hidden />
-            Evidence
-          </button>
-        ) : null}
+        <button type="button" onClick={() => setEvidenceOpen(true)} className={secondary} disabled={!uploadsEnabled} title={uploadsEnabled ? undefined : 'File storage is not configured'}>
+          <PaperClipIcon className="h-4 w-4" aria-hidden />
+          Evidence
+        </button>
         {report.status === 'draft' ? (
           <ConfirmButton
             action={verifyAction}
@@ -187,7 +185,7 @@ export function ReportRowActions({ report, transactionId, volumeUnit, uploadsEna
         onClose={() => setEvidenceOpen(false)}
         icon={PaperClipIcon}
         title="Attach evidence"
-        description={`A photo or document supporting "${report.title}". Investors can open it once the report is published.`}
+        description={report.status === 'published' ? `A photo or document supporting "${report.title}". The report is published, so investors can open it straight away and the addition is recorded in the report's history.` : `A photo or document supporting "${report.title}". Investors can open it once the report is published.`}
         actions={
           <>
             <Button type="button" variant="secondary" onClick={() => setEvidenceOpen(false)} disabled={uploading}>

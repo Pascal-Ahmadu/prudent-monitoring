@@ -22,7 +22,7 @@ browser ──►  Next.js 16 (App Router) via OpenNext  ──►  lib/app (use
 Tables (Drizzle schema in `lib/db/schema.ts`): users, credentials, sessions, investors, investees, transactions, milestones, reports, report_events, evidence, repayments, alerts, recommendations, audit_log, price_snapshots, fx_rates.
 
 - **Money is integer kobo** everywhere (ADR 0003). Formatting happens at the edge.
-- **Reports carry a version**; every verify, publish and amend writes a `report_events` row, so history is reconstructible and amendments carry a reason. Besides the verified volume a report records other observed metrics (label and value pairs, stored as JSON); milestones record the value they are expected to reach.
+- **Reports carry a version**; every verify, publish and amend writes a `report_events` row, so history is reconstructible and amendments carry a reason. Evidence attached after publication does not change the findings, so the version stays, but the addition is recorded as an amendment event naming the file. Besides the verified volume a report records other observed metrics (label and value pairs, stored as JSON); milestones record the value they are expected to reach.
 - **Audit log is append-only** and written by the use cases, not the UI. The dashboard's "monitoring activity" chart and "vs last month" deltas are computed from it.
 - **Seed data is produced through the use cases** (`scripts/generate-seed-sql.ts`), so the SQL in `drizzle/seed.sql` can never disagree with the rules (ADR 0007). CI fails if regenerating it changes the file.
 

@@ -65,13 +65,20 @@ describe('evidence upload route', () => {
     expect(blobs.keys()).toEqual([]);
   });
 
-  it('removes the blob again when the report refuses evidence (published)', async () => {
+  it('removes the blob again when the record cannot be written (unknown report)', async () => {
+    const res = await upload('rpt-does-not-exist', png());
+    expect(res.status).toBe(404);
+    expect(blobs.keys()).toEqual([]);
+  });
+
+  it('accepts evidence on a published report and records it in the report history', async () => {
     const txn = world.transactionOf('Alpha Commodities');
     const published = (await world.app.getTransaction(world.prudent, txn)).reports.find((r) => r.status === 'published')!;
     const res = await upload(published.id, png());
-    expect(res.status).toBe(400);
-    expect(((await res.json()) as { message: string }).message).toMatch(/published/);
-    expect(blobs.keys()).toEqual([]);
+    expect(res.status).toBe(200);
+    expect(blobs.keys()).toHaveLength(1);
+    const events = await world.store.reportEvents.where({ reportId: published.id });
+    expect(events.some((e) => e.type === 'amended' && e.note?.startsWith('Evidence attached'))).toBe(true);
   });
 
   it('says so when storage is not configured', async () => {
