@@ -125,7 +125,7 @@ export default async function PrudentDashboard({ searchParams }: { searchParams:
 
       {/* KPI cards: four equal cards, 20px gap */}
       <Container>
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-5 lg:grid-cols-4">
           <KpiCard
             icon={BuildingStorefrontIcon}
             label="Investees monitored"
@@ -214,7 +214,7 @@ export default async function PrudentDashboard({ searchParams }: { searchParams:
 
       {/* Row 2: two half-width cards */}
       <Container>
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <ChartCard
             title="Commodity prices"
             description="Latest stored market price per commodity in naira per tonne, converted at the stored USD/NGN rate. Simulated series are indicative only and labelled; prices refresh every six hours."
