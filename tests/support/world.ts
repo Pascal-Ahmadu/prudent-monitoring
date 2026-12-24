@@ -1,23 +1,16 @@
 /**
- * Shared BDD world. Owns a fresh in-memory app per scenario and exposes small
+ * Shared BDD world. Owns a fresh app per scenario over any Store implementation
+ * (in-memory by default, SQLite for adapter conformance) and exposes small
  * helpers so step definitions stay one or two lines each.
  */
 
 import { expect } from 'vitest';
 import type { MonitoringApp, TransactionView } from '@/lib/app/contract';
 import { createMonitoringApp } from '@/lib/app/monitoring-app';
+import type { Store } from '@/lib/app/ports';
 import type { Alert, CommodityCode, MonitoringReport, Session } from '@/lib/domain/types';
-import {
-  INVESTEES,
-  INVESTORS,
-  KOBO_PER_NAIRA,
-  MILESTONES,
-  PRUDENT_USER,
-  REPAYMENTS,
-  REPORTS,
-  SEED_NOW,
-  TRANSACTIONS,
-} from '@/lib/seed/sample-data';
+import { INVESTEES, INVESTORS, KOBO_PER_NAIRA, SEED_NOW, TRANSACTIONS } from '@/lib/seed/sample-data';
+import { seedParties, seedSampleData, type SeedResult } from '@/lib/seed/seed';
 import { createInMemoryStore, FixedClock, SequentialIds } from './in-memory-store';
 
 export const naira = (n: number) => n * KOBO_PER_NAIRA;
@@ -33,8 +26,8 @@ const SAMPLE_BY_INVESTEE: Record<string, SampleKey> = {
 export class World {
   readonly clock = new FixedClock(SEED_NOW);
   readonly ids = new SequentialIds();
-  readonly store = createInMemoryStore();
-  readonly app: MonitoringApp = createMonitoringApp({ store: this.store, clock: this.clock, ids: this.ids });
+  readonly store: Store;
+  readonly app: MonitoringApp;
 
   private readonly sessions = new Map<string, Session>();
   private readonly partyIds = new Map<string, string>();
@@ -44,6 +37,11 @@ export class World {
   currentReportId: string | null = null;
   currentAlertId: string | null = null;
   lastError: unknown = null;
+
+  constructor(store: Store = createInMemoryStore()) {
+    this.store = store;
+    this.app = createMonitoringApp({ store, clock: this.clock, ids: this.ids });
+  }
 
   // ---------- actors ----------
 
@@ -62,89 +60,19 @@ export class World {
     return this.partyIds.get(name) ?? `unknown-${name.toLowerCase().replace(/\W+/g, '-')}`;
   }
 
-  async addParties(): Promise<void> {
-    await this.store.users.insert({
-      id: PRUDENT_USER.id,
-      email: PRUDENT_USER.email,
-      name: PRUDENT_USER.name,
-      role: 'prudent',
-      partyId: null,
-    });
-    this.sessions.set('Prudent', { userId: PRUDENT_USER.id, role: 'prudent', partyId: null });
-
-    for (const inv of Object.values(INVESTORS)) {
-      const created = await this.app.createInvestor(this.prudent, { name: inv.name });
-      this.partyIds.set(inv.name, created.id);
-      const userId = `u-${created.id}`;
-      await this.store.users.insert({ id: userId, email: `${created.id}@test`, name: inv.name, role: 'investor', partyId: created.id });
-      this.sessions.set(inv.name, { userId, role: 'investor', partyId: created.id });
-    }
-
-    for (const ivt of Object.values(INVESTEES)) {
-      const created = await this.app.createInvestee(this.prudent, { name: ivt.name, sector: ivt.sector });
-      this.partyIds.set(ivt.name, created.id);
-      const userId = `u-${created.id}`;
-      await this.store.users.insert({ id: userId, email: `${created.id}@test`, name: ivt.name, role: 'investee', partyId: created.id });
-      this.sessions.set(ivt.name, { userId, role: 'investee', partyId: created.id });
-    }
+  private absorb(result: SeedResult) {
+    for (const [k, v] of result.sessions) this.sessions.set(k, v);
+    for (const [k, v] of result.partyIds) this.partyIds.set(k, v);
+    for (const [k, v] of result.transactionIds) this.txnByInvestee.set(k, v);
   }
 
-  /**
-   * Loads the assessment's sample portfolio through the real use cases, so the
-   * seeded state carries audit entries, report history and the Alpha alert.
-   * Ends with the clock at SEED_NOW and exactly one open alert (Alpha shortfall).
-   */
+  async addParties(): Promise<void> {
+    this.absorb(await seedParties({ app: this.app, store: this.store, clock: this.clock }));
+  }
+
+  /** Loads the sample portfolio through the real use cases; ends with one open alert (Alpha shortfall). */
   async seedSampleData(): Promise<void> {
-    await this.addParties();
-    const investorName = (id: string) => Object.values(INVESTORS).find((i) => i.id === id)!.name;
-    const investeeName = (id: string) => Object.values(INVESTEES).find((i) => i.id === id)!.name;
-
-    for (const key of ['alpha', 'horizon', 'meridian'] as SampleKey[]) {
-      const sample = TRANSACTIONS[key];
-      this.clock.set(`${sample.startDate}T09:00:00Z`);
-      const txn = await this.app.createTransaction(this.prudent, {
-        investeeId: this.party(investeeName(sample.investeeId)),
-        investorId: this.party(investorName(sample.investorId)),
-        commodity: sample.commodity,
-        sector: sample.sector,
-        startDate: sample.startDate,
-        endDate: sample.endDate,
-        capitalDeployedKobo: sample.capitalDeployedKobo,
-        expectedVolume: sample.expectedVolume,
-        volumeUnit: sample.volumeUnit,
-        procurementPricePerUnitKobo: sample.procurementPricePerUnitKobo,
-        projectedSellingPricePerUnitKobo: sample.projectedSellingPricePerUnitKobo,
-        deviationThreshold: sample.deviationThreshold,
-      });
-      this.txnByInvestee.set(investeeName(sample.investeeId), txn.id);
-
-      for (const m of MILESTONES.filter((m) => m.transactionId === sample.id)) {
-        const created = await this.app.addMilestone(this.prudent, { transactionId: txn.id, title: m.title, dueDate: m.dueDate });
-        if (m.status === 'done') await this.app.completeMilestone(this.prudent, created.id);
-      }
-
-      for (const r of REPORTS.filter((r) => r.transactionId === sample.id)) {
-        this.clock.set(r.createdAt);
-        const draft = await this.app.createDraftReport(this.prudent, {
-          transactionId: txn.id,
-          title: r.title,
-          narrative: r.narrative,
-          verifiedActualVolume: r.verifiedActualVolume,
-        });
-        if (r.status === 'published') {
-          this.clock.set(r.verifiedAt!);
-          await this.app.verifyReport(this.prudent, draft.id);
-          this.clock.set(r.publishedAt!);
-          await this.app.publishReport(this.prudent, draft.id);
-        }
-      }
-
-      for (const rep of REPAYMENTS.filter((r) => r.transactionId === sample.id)) {
-        this.clock.set(rep.paidAt);
-        await this.app.recordRepayment(this.prudent, { transactionId: txn.id, amountKobo: rep.amountKobo, paidAt: rep.paidAt });
-      }
-    }
-    this.clock.set(SEED_NOW);
+    this.absorb(await seedSampleData({ app: this.app, store: this.store, clock: this.clock }));
   }
 
   // ---------- transactions ----------
