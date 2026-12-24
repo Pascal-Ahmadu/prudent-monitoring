@@ -6,6 +6,7 @@ import { runRiskCheckAction } from '@/app/(portal)/prudent/actions';
 import { requireSession } from '@/lib/server/session';
 import { getServices } from '@/lib/server/context';
 import type { Role } from '@/lib/domain/types';
+import { RULE_LABEL } from '@/lib/utils/format';
 import { HeaderActions } from './_components/HeaderActions';
 import { MobileMenu } from './_components/MobileMenu';
 import { PortalNav, type NavItem } from './_components/PortalNav';
@@ -66,7 +67,20 @@ export default async function PortalLayout({ children }: LayoutProps<'/'>) {
   const session = await requireSession();
   const { store, app } = await getServices();
   const user = await store.users.get(session.userId);
-  const openAlerts = (await app.listAlerts(session)).filter((a) => a.status !== 'resolved').length;
+  const [alerts, views] = await Promise.all([app.listAlerts(session), app.listTransactions(session)]);
+  const investeeOf = new Map(views.map((v) => [v.transaction.id, v.investee.name]));
+  const unresolved = alerts.filter((a) => a.status !== 'resolved').sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+  const openAlerts = unresolved.length;
+  const notifications = unresolved.slice(0, 8).map((a) => ({
+    id: a.id,
+    title: RULE_LABEL[a.rule] ?? a.rule,
+    message: a.message,
+    subject: investeeOf.get(a.transactionId) ?? a.transactionId,
+    severity: a.severity,
+    status: a.status as 'open' | 'acknowledged',
+    at: a.createdAt,
+    href: session.role === 'prudent' ? `/prudent/transactions/${a.transactionId}` : ALERTS_PATH[session.role],
+  }));
   const items = NAV[session.role];
   const name = user?.name ?? session.userId;
 
@@ -89,6 +103,7 @@ export default async function PortalLayout({ children }: LayoutProps<'/'>) {
               settingsPath="/settings"
               alertsPath={ALERTS_PATH[session.role]}
               openAlerts={openAlerts}
+              notifications={notifications}
               quickAction={session.role === 'prudent' ? { label: 'Run risk check', action: runRiskCheckAction } : undefined}
             />
             <UserMenu name={name} email={user?.email ?? ''} roleLabel={ROLE_LABEL[session.role]} logout={logoutAction} />

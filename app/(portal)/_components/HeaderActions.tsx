@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
-import { BellIcon, BoltIcon, Cog6ToothIcon, MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { BoltIcon, Cog6ToothIcon, MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/24/outline';
+import { NotificationsMenu, type Notification } from './NotificationsMenu';
 
 export interface QuickAction {
   label: string;
@@ -22,12 +23,15 @@ export function HeaderActions({
   settingsPath,
   alertsPath,
   openAlerts,
+  notifications = [],
   quickAction,
 }: {
   searchPath: string;
   settingsPath: string;
   alertsPath: string;
   openAlerts: number;
+  /** Unresolved alerts for the bell dropdown, newest first. */
+  notifications?: Notification[];
   quickAction?: QuickAction;
 }) {
   const [searching, setSearching] = useState(false);
@@ -37,6 +41,7 @@ export function HeaderActions({
     if (searching) inputRef.current?.focus();
   }, [searching]);
 
+  void openAlerts;
   const btn = 'relative grid h-10 w-10 place-items-center rounded-md p-2.5 text-brand-300 transition-colors hover:bg-brand-600 hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/30';
 
   return (
@@ -82,14 +87,7 @@ export function HeaderActions({
           <Cog6ToothIcon className="h-5 w-5" aria-hidden />
         </Link>
 
-        <Link href={alertsPath} aria-label={openAlerts > 0 ? `${openAlerts} open alerts` : 'Alerts'} className={btn}>
-          <BellIcon className="h-5 w-5" aria-hidden />
-          {openAlerts > 0 ? (
-            <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-white px-1 text-[10px] font-semibold leading-none text-brand-700">
-              {openAlerts}
-            </span>
-          ) : null}
-        </Link>
+        <NotificationsMenu items={notifications} alertsPath={alertsPath} buttonClassName={btn} />
       </div>
     </div>
   );
