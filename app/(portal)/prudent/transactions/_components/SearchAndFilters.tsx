@@ -1,5 +1,7 @@
 import Link from 'next/link';
-import { AdjustmentsHorizontalIcon, CalendarIcon, MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/20/solid';
+import { AdjustmentsHorizontalIcon, MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/20/solid';
+import { DateRangeButton } from '@/components/ui/date-range';
+import { SelectField } from '@/components/ui/select';
 import { COMMODITY_LABEL, formatDate } from '@/lib/utils/format';
 
 export type ListView = 'transactions' | 'reports' | 'repayments';
@@ -11,12 +13,18 @@ export interface ListQuery {
   to: string;
   commodity: string;
   alerts: 'all' | 'open';
+  /** Status tab inside the current view; '' is "All". */
+  tab: string;
   page: number;
 }
 
-export const DEFAULT_QUERY: ListQuery = { view: 'transactions', q: '', from: '', to: '', commodity: '', alerts: 'all', page: 1 };
+export const DEFAULT_QUERY: ListQuery = { view: 'transactions', q: '', from: '', to: '', commodity: '', alerts: 'all', tab: '', page: 1 };
 
-const COMMODITIES = Object.entries(COMMODITY_LABEL);
+const COMMODITY_OPTIONS = [{ value: '', label: 'All commodities' }, ...Object.entries(COMMODITY_LABEL).map(([value, label]) => ({ value, label }))];
+const ALERT_OPTIONS = [
+  { value: 'all', label: 'All transactions' },
+  { value: 'open', label: 'With open alerts' },
+];
 
 /** URL for a query; defaults are omitted so the canonical list is a clean path. */
 export function listHref(basePath: string, q: Partial<ListQuery>): string {
@@ -28,37 +36,45 @@ export function listHref(basePath: string, q: Partial<ListQuery>): string {
   if (full.to) p.set('to', full.to);
   if (full.commodity) p.set('commodity', full.commodity);
   if (full.alerts !== 'all') p.set('alerts', full.alerts);
+  if (full.tab) p.set('tab', full.tab);
   if (full.page > 1) p.set('page', String(full.page));
   const qs = p.toString();
   return qs ? `${basePath}?${qs}` : basePath;
 }
 
+/** Every other query value, so a GET form can carry it along. */
+function carried(query: ListQuery, except: (keyof ListQuery)[]): Record<string, string> {
+  return Object.fromEntries(queryEntries(query).filter(([k, v]) => v && !except.includes(k)));
+}
+
 /** Hidden inputs that carry every other query value through a GET form. */
 function Carry({ query, except }: { query: ListQuery; except: (keyof ListQuery)[] }) {
-  const entries: [keyof ListQuery, string][] = [
+  return (
+    <>
+      {Object.entries(carried(query, except)).map(([k, v]) => (
+        <input key={k} type="hidden" name={k} value={v} />
+      ))}
+    </>
+  );
+}
+
+function queryEntries(query: ListQuery): [keyof ListQuery, string][] {
+  return [
     ['view', query.view === 'transactions' ? '' : query.view],
     ['q', query.q],
     ['from', query.from],
     ['to', query.to],
     ['commodity', query.commodity],
     ['alerts', query.alerts === 'all' ? '' : query.alerts],
+    ['tab', query.tab],
   ];
-  return (
-    <>
-      {entries
-        .filter(([k, v]) => v && !except.includes(k))
-        .map(([k, v]) => (
-          <input key={k} type="hidden" name={k} value={v} />
-        ))}
-    </>
-  );
 }
 
 /**
  * "Search and filters" row per spec: a 400px search input (44px, neutral-300
  * border, 20px neutral-500 icon, text md placeholder) on the left; on the
  * right a 240px date-range button (calendar icon, text sm semibold
- * neutral-700) and a 103px "Filters" button, both 40px secondary buttons
+ * neutral-700) opening a range calendar, and a 103px "Filters" button, both 40px secondary buttons
  * with 12px between them. Everything is a GET form so the URL is the state.
  * Active filters show as removable chips underneath.
  */
@@ -73,7 +89,6 @@ export function SearchAndFilters({ query, basePath, searchPlaceholder }: { query
 
   const secondaryBtn =
     'inline-flex h-10 cursor-pointer list-none items-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 text-sm font-semibold text-neutral-700 shadow-xs hover:bg-neutral-50 [&::-webkit-details-marker]:hidden';
-  const field = 'h-10 rounded-lg border border-neutral-300 px-3 text-sm font-normal text-neutral-900 shadow-xs';
 
   return (
     <div className="flex flex-col gap-3">
@@ -94,26 +109,7 @@ export function SearchAndFilters({ query, basePath, searchPlaceholder }: { query
         </form>
 
         <div className="flex items-center gap-3">
-          <details className="relative">
-            <summary className={`${secondaryBtn} w-full justify-start sm:w-[240px]`}>
-              <CalendarIcon className="h-5 w-5 text-neutral-700" aria-hidden />
-              <span className="truncate">{query.from || query.to ? rangeLabel(query.from, query.to) : 'Select date range'}</span>
-            </summary>
-            <form method="get" action={basePath} className="absolute right-0 top-12 z-20 flex w-72 flex-col gap-4 rounded-lg border border-neutral-200 bg-white p-4 shadow-lg">
-              <Carry query={query} except={['from', 'to']} />
-              <label className="flex flex-col gap-1.5 text-sm font-medium text-neutral-700">
-                From
-                <input type="date" name="from" defaultValue={query.from} className={field} />
-              </label>
-              <label className="flex flex-col gap-1.5 text-sm font-medium text-neutral-700">
-                To
-                <input type="date" name="to" defaultValue={query.to} className={field} />
-              </label>
-              <button type="submit" className="h-10 rounded-lg border border-brand-600 bg-brand-600 px-4 text-sm font-semibold text-white shadow-xs hover:bg-brand-700">
-                Apply
-              </button>
-            </form>
-          </details>
+          <DateRangeButton action={basePath} from={query.from} to={query.to} hidden={carried(query, ['from', 'to'])} className="w-full sm:w-[240px]" />
 
           <details className="relative">
             <summary className={secondaryBtn}>
@@ -122,24 +118,8 @@ export function SearchAndFilters({ query, basePath, searchPlaceholder }: { query
             </summary>
             <form method="get" action={basePath} className="absolute right-0 top-12 z-20 flex w-72 flex-col gap-4 rounded-lg border border-neutral-200 bg-white p-4 shadow-lg">
               <Carry query={query} except={['commodity', 'alerts']} />
-              <label className="flex flex-col gap-1.5 text-sm font-medium text-neutral-700">
-                Commodity
-                <select name="commodity" defaultValue={query.commodity} className={field}>
-                  <option value="">All commodities</option>
-                  {COMMODITIES.map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="flex flex-col gap-1.5 text-sm font-medium text-neutral-700">
-                Alerts
-                <select name="alerts" defaultValue={query.alerts} className={field}>
-                  <option value="all">All transactions</option>
-                  <option value="open">With open alerts</option>
-                </select>
-              </label>
+              <SelectField id="filter-commodity" name="commodity" label="Commodity" size="sm" options={COMMODITY_OPTIONS} defaultValue={query.commodity} />
+              <SelectField id="filter-alerts" name="alerts" label="Alerts" size="sm" options={ALERT_OPTIONS} defaultValue={query.alerts} />
               <button type="submit" className="h-10 rounded-lg border border-brand-600 bg-brand-600 px-4 text-sm font-semibold text-white shadow-xs hover:bg-brand-700">
                 Apply
               </button>

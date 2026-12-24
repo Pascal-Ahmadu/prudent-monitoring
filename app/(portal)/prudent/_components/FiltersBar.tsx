@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { AdjustmentsHorizontalIcon, MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/20/solid';
+import { SelectField } from '@/components/ui/select';
 import { COMMODITY_LABEL } from '@/lib/utils/format';
 
 export interface TransactionFilters {
@@ -8,7 +9,11 @@ export interface TransactionFilters {
   alerts: 'all' | 'open';
 }
 
-const COMMODITIES = Object.entries(COMMODITY_LABEL);
+const COMMODITY_OPTIONS = [{ value: '', label: 'All commodities' }, ...Object.entries(COMMODITY_LABEL).map(([value, label]) => ({ value, label }))];
+const ALERT_OPTIONS = [
+  { value: 'all', label: 'All transactions' },
+  { value: 'open', label: 'With open alerts' },
+];
 
 /**
  * Filters bar. Desktop spec: active-filter chips (brand-50, brand-700, x
@@ -50,24 +55,8 @@ export function FiltersBar({ filters, basePath }: { filters: TransactionFilters;
       </summary>
       <form method="get" action={basePath} className="absolute left-0 top-12 z-20 flex w-full flex-col gap-4 rounded-lg border border-neutral-200 bg-white p-4 shadow-lg sm:w-72">
         <input type="hidden" name="q" value={filters.q} />
-        <label className="flex flex-col gap-1.5 text-sm font-medium text-neutral-700">
-          Commodity
-          <select name="commodity" defaultValue={filters.commodity} className="h-10 rounded-lg border border-neutral-300 px-3 text-sm font-normal text-neutral-900 shadow-xs">
-            <option value="">All commodities</option>
-            {COMMODITIES.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1.5 text-sm font-medium text-neutral-700">
-          Alerts
-          <select name="alerts" defaultValue={filters.alerts} className="h-10 rounded-lg border border-neutral-300 px-3 text-sm font-normal text-neutral-900 shadow-xs">
-            <option value="all">All transactions</option>
-            <option value="open">With open alerts</option>
-          </select>
-        </label>
+        <SelectField id="dash-commodity" name="commodity" label="Commodity" size="sm" options={COMMODITY_OPTIONS} defaultValue={filters.commodity} />
+        <SelectField id="dash-alerts" name="alerts" label="Alerts" size="sm" options={ALERT_OPTIONS} defaultValue={filters.alerts} />
         <button type="submit" className="h-10 rounded-lg border border-brand-600 bg-brand-600 px-4 text-sm font-semibold text-white shadow-xs hover:bg-brand-700">
           Apply
         </button>

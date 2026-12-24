@@ -2,8 +2,9 @@
 
 import { useActionState, useState } from 'react';
 import { PlusIcon } from '@heroicons/react/20/solid';
-import { BanknotesIcon, BuildingOffice2Icon, CalendarIcon, DocumentPlusIcon, ScaleIcon, TagIcon } from '@heroicons/react/24/outline';
+import { BanknotesIcon, BuildingOffice2Icon, DocumentPlusIcon, ScaleIcon, TagIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
+import { DateField } from '@/components/ui/date-field';
 import { FormMessage } from '@/components/ui/form-message';
 import { InputField } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
@@ -59,6 +60,7 @@ export function AddTransactionModal({ investees, investors, size = 'md' }: { inv
       <Modal
         open={open}
         onClose={() => setOpen(false)}
+        width={560}
         icon={DocumentPlusIcon}
         title="Add transaction"
         description="Set up a new monitored transaction. Metrics, alerts and the investor's view start as soon as it is saved."
@@ -79,8 +81,8 @@ export function AddTransactionModal({ investees, investors, size = 'md' }: { inv
           <SelectField id="commodity" name="commodity" label="Commodity" options={COMMODITY_OPTIONS} placeholder="Choose a commodity" defaultValue={value('commodity')} error={errorFor('commodity')} required />
           <InputField id="sector" name="sector" label="Sector" icon={BuildingOffice2Icon} placeholder="e.g. Agriculture" defaultValue={value('sector')} error={errorFor('sector')} required />
           <div className="grid grid-cols-2 gap-3">
-            <InputField id="startDate" name="startDate" type="date" label="Start date" icon={CalendarIcon} defaultValue={value('startDate')} error={errorFor('startDate')} required />
-            <InputField id="endDate" name="endDate" type="date" label="End date" icon={CalendarIcon} defaultValue={value('endDate')} error={errorFor('endDate')} required />
+            <DateField id="startDate" name="startDate" label="Start date" defaultValue={value('startDate')} error={errorFor('startDate')} required />
+            <DateField id="endDate" name="endDate" label="End date" defaultValue={value('endDate')} error={errorFor('endDate')} required />
           </div>
           <InputField
             id="capitalDeployedNaira"

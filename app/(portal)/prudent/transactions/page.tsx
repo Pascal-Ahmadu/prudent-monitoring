@@ -21,11 +21,29 @@ export const metadata: Metadata = { title: 'Transactions' };
 
 const BASE = '/prudent/transactions';
 const PAGE_SIZE = 10;
-const VIEWS: { view: ListView; label: string }[] = [
-  { view: 'transactions', label: 'Transactions' },
-  { view: 'reports', label: 'Monitoring reports' },
-  { view: 'repayments', label: 'Repayments' },
-];
+const VIEWS: ListView[] = ['transactions', 'reports', 'repayments'];
+
+/** Status tabs inside each view (the header submenu switches the view itself). */
+const TABS: Record<ListView, { key: string; label: string }[]> = {
+  transactions: [
+    { key: '', label: 'All' },
+    { key: 'active', label: 'Active' },
+    { key: 'closed', label: 'Closed' },
+    { key: 'alerts', label: 'With alerts' },
+  ],
+  reports: [
+    { key: '', label: 'All' },
+    { key: 'draft', label: 'Drafts' },
+    { key: 'verified', label: 'Verified' },
+    { key: 'published', label: 'Published' },
+  ],
+  repayments: [
+    { key: '', label: 'All' },
+    { key: 'month', label: 'This month' },
+    { key: 'year', label: 'This year' },
+  ],
+};
+const VIEW_TITLE: Record<ListView, string> = { transactions: 'Transactions', reports: 'Monitoring reports', repayments: 'Repayments' };
 
 type Search = Record<string, string | string[] | undefined>;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
@@ -41,24 +59,26 @@ const inRange = (iso: string, from: string, to: string) => {
 /**
  * Prudent list page per the desktop list spec: page header (title, supporting
  * text, Download + Add transaction), 38px underline tabs, then a section with
- * the search-and-filters row and a table card. The three tabs are views of
- * the same scoped data: transactions, monitoring reports (all statuses, since
- * the viewer is Prudent) and repayments. Filters, dates, search and page live
- * in the URL.
+ * the search-and-filters row and a table card. The header submenu picks the
+ * view (transactions, monitoring reports, repayments); the tabs narrow it by
+ * status. Filters, dates, search, tab and page live in the URL.
  */
 export default async function TransactionsPage({ searchParams }: { searchParams: Promise<Search> }) {
   const session = await requireSession('prudent');
   const sp = await searchParams;
   const rawView = first(sp.view);
   const query: ListQuery = {
-    view: VIEWS.some((v) => v.view === rawView) ? (rawView as ListView) : 'transactions',
+    view: VIEWS.includes(rawView as ListView) ? (rawView as ListView) : 'transactions',
     q: first(sp.q).trim(),
     from: isoDate(first(sp.from)),
     to: isoDate(first(sp.to)),
     commodity: first(sp.commodity),
     alerts: first(sp.alerts) === 'open' ? 'open' : 'all',
+    tab: '',
     page: Math.max(1, Number.parseInt(first(sp.page) || '1', 10) || 1),
   };
+
+  query.tab = TABS[query.view].some((t) => t.key === first(sp.tab)) ? first(sp.tab) : '';
 
   const { app, store } = await getServices();
   const [views, investees, investors] = await Promise.all([app.listTransactions(session), store.investees.all(), store.investors.all()]);
@@ -78,12 +98,8 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   const pageCount = Math.max(1, Math.ceil(built.rows.length / PAGE_SIZE));
   const page = Math.min(query.page, pageCount);
   const rows = built.rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-
-  const counts: Record<ListView, number> = {
-    transactions: views.length,
-    reports: views.reduce((s, v) => s + v.reports.length, 0),
-    repayments: views.reduce((s, v) => s + v.repayments.length, 0),
-  };
+  // Tab counts respect the other filters, so each tab says how many rows it would show.
+  const tabCount = (key: string) => buildView({ ...query, tab: key }, scoped).rows.length;
 
   return (
     <>
@@ -92,8 +108,8 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         <div className="flex flex-col gap-6">
           <div className="flex flex-wrap items-start justify-between gap-5">
             <div className="flex flex-col gap-1">
-              <h1 className="text-2xl font-semibold leading-8 text-neutral-900 sm:text-[30px] sm:leading-[38px]">Transactions</h1>
-              <p className="text-base text-neutral-600">Every monitored transaction, with its monitoring reports and repayments.</p>
+              <h1 className="text-2xl font-semibold leading-8 text-neutral-900 sm:text-[30px] sm:leading-[38px]">{VIEW_TITLE[query.view]}</h1>
+              <p className="text-base text-neutral-600">{built.subtitle}</p>
             </div>
             <div className="flex items-center gap-3">
               <ButtonLink href="/prudent/export" variant="secondary" size="md">
@@ -104,12 +120,12 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
             </div>
           </div>
           <Tabs
-            label="Transaction views"
-            items={VIEWS.map((v) => ({
-              href: listHref(BASE, { ...query, view: v.view, page: 1 }),
-              label: v.label,
-              active: query.view === v.view,
-              count: counts[v.view],
+            label={`${VIEW_TITLE[query.view]} status`}
+            items={TABS[query.view].map((t) => ({
+              href: listHref(BASE, { ...query, tab: t.key, page: 1 }),
+              label: t.label,
+              active: query.tab === t.key,
+              count: tabCount(t.key),
             }))}
           />
         </div>
@@ -142,6 +158,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
 
 interface BuiltView {
   title: string;
+  subtitle: string;
   noun: string;
   searchPlaceholder: string;
   columns: ListColumn[];
@@ -150,7 +167,8 @@ interface BuiltView {
 }
 
 function buildView(query: ListQuery, scoped: TransactionView[]): BuiltView {
-  const hasFilters = query.q || query.from || query.to || query.commodity || query.alerts === 'open';
+  const hasFilters = query.q || query.from || query.to || query.commodity || query.alerts === 'open' || query.tab;
+  const today = new Date().toISOString().slice(0, 10);
   const emptyFor = (icon: React.ComponentType<React.SVGProps<SVGSVGElement>>, title: string, description: string) => (
     <EmptyState icon={icon} title={hasFilters ? `No ${title.toLowerCase()} match these filters` : `No ${title.toLowerCase()} yet`} description={hasFilters ? 'Clear a filter or widen the date range.' : description} />
   );
@@ -159,6 +177,7 @@ function buildView(query: ListQuery, scoped: TransactionView[]): BuiltView {
     const rows: ListRow[] = scoped
       .flatMap((v) => v.reports.map((r) => ({ v, r })))
       .filter(({ r }) => inRange(r.createdAt, query.from, query.to))
+      .filter(({ r }) => !query.tab || r.status === query.tab)
       .sort((a, b) => (a.r.createdAt < b.r.createdAt ? 1 : -1))
       .map(({ v, r }) => ({
         id: r.id,
@@ -185,6 +204,7 @@ function buildView(query: ListQuery, scoped: TransactionView[]): BuiltView {
       }));
     return {
       title: 'Monitoring reports',
+      subtitle: 'Every monitoring report across the portfolio: drafts, verified and published.',
       noun: 'report',
       searchPlaceholder: 'Search by investee or investor',
       columns: [
@@ -211,6 +231,7 @@ function buildView(query: ListQuery, scoped: TransactionView[]): BuiltView {
         });
       })
       .filter(({ r }) => inRange(r.paidAt, query.from, query.to))
+      .filter(({ r }) => (query.tab === 'month' ? r.paidAt.slice(0, 7) === today.slice(0, 7) : query.tab === 'year' ? r.paidAt.slice(0, 4) === today.slice(0, 4) : true))
       .sort((a, b) => (a.r.paidAt < b.r.paidAt ? 1 : -1))
       .map(({ v, r, after }) => ({
         id: r.id,
@@ -235,6 +256,7 @@ function buildView(query: ListQuery, scoped: TransactionView[]): BuiltView {
       }));
     return {
       title: 'Repayments',
+      subtitle: 'Principal repaid against every monitored transaction, newest first.',
       noun: 'repayment',
       searchPlaceholder: 'Search by investee or investor',
       columns: [
@@ -251,6 +273,12 @@ function buildView(query: ListQuery, scoped: TransactionView[]): BuiltView {
 
   const rows: ListRow[] = scoped
     .filter((v) => inRange(v.transaction.startDate, query.from, query.to))
+    .filter((v) => {
+      if (query.tab === 'active') return v.transaction.endDate >= today;
+      if (query.tab === 'closed') return v.transaction.endDate < today;
+      if (query.tab === 'alerts') return v.alerts.some((a) => a.status !== 'resolved');
+      return true;
+    })
     .map((v) => {
       const open = v.alerts.filter((a) => a.status !== 'resolved');
       const dev = v.metrics.procurementDeviation;
@@ -294,6 +322,7 @@ function buildView(query: ListQuery, scoped: TransactionView[]): BuiltView {
     });
   return {
     title: 'Transactions',
+    subtitle: 'Every monitored transaction, with its monitoring reports and repayments.',
     noun: 'transaction',
     searchPlaceholder: 'Search by investee, investor or sector',
     columns: [

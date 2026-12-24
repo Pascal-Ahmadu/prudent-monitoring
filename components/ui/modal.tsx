@@ -33,6 +33,7 @@ export function Modal({
   description,
   children,
   actions,
+  width = 400,
 }: {
   open: boolean;
   onClose: () => void;
@@ -41,6 +42,8 @@ export function Modal({
   description?: ReactNode;
   children?: ReactNode;
   actions?: ReactNode;
+  /** Panel width in px; the spec's 400 by default, wider for forms. */
+  width?: 400 | 560 | 640;
 }) {
   const titleId = useId();
   const descId = useId();
@@ -69,7 +72,8 @@ export function Modal({
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descId : undefined}
-        className="relative flex max-h-[calc(100vh-32px)] w-full max-w-[400px] flex-col gap-8 overflow-hidden rounded-xl bg-white p-6 shadow-xl"
+        style={{ maxWidth: width }}
+        className="relative flex max-h-[calc(100vh-32px)] w-full flex-col gap-8 overflow-hidden rounded-xl bg-white p-6 shadow-xl"
       >
         {/* Header and actions stay put; only the body scrolls when the content is taller than the viewport. */}
         <div className="flex min-h-0 flex-1 flex-col gap-5">
