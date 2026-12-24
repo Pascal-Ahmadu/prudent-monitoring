@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { capitalTimeline, ratio } from '@/lib/domain/timeline';
+import { capitalTimeline, capitalTimelineForMonths, monthOverMonth, ratio } from '@/lib/domain/timeline';
 import { REPAYMENTS, TRANSACTIONS } from '@/lib/seed/sample-data';
 
 const M = 1_000_000 * 100;
@@ -36,6 +36,20 @@ describe('capitalTimeline', () => {
     expect(dec.deployedKobo).toBe(150 * M);
     expect(dec.repaidKobo).toBe(20 * M);
     expect(dec.outstandingKobo).toBe(130 * M);
+  });
+});
+
+describe('capitalTimelineForMonths and monthOverMonth', () => {
+  it('builds points for an arbitrary month window', () => {
+    const pts = capitalTimelineForMonths(all, REPAYMENTS, ['2026-09', '2026-10', '2026-11']);
+    expect(pts.map((p) => p.deployedKobo)).toEqual([0, 160 * M, 210 * M]);
+  });
+
+  it('reports the month-over-month change of a field', () => {
+    const pts = capitalTimelineForMonths(all, REPAYMENTS, ['2026-10', '2026-11']);
+    expect(monthOverMonth(pts, 'deployedKobo')).toBeCloseTo(50 / 160, 10);
+    expect(monthOverMonth(capitalTimelineForMonths(all, REPAYMENTS, ['2026-08', '2026-09']), 'deployedKobo')).toBeNull();
+    expect(monthOverMonth([], 'repaidKobo')).toBeNull();
   });
 });
 
