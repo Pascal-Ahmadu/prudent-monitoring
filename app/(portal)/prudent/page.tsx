@@ -4,6 +4,7 @@ import { BanknotesIcon, BuildingStorefrontIcon, ScaleIcon, UserGroupIcon } from 
 import { ActivityGauge } from '@/components/charts/ActivityGauge';
 import { ChartCard } from '@/components/charts/ChartCard';
 import { CHART_COLORS } from '@/components/charts/palette';
+import { AlertList } from '@/components/portal/AlertList';
 import { ButtonLink } from '@/components/ui/button';
 import { Container } from '@/components/ui/container';
 import { KpiCard } from '@/components/ui/kpi-card';
@@ -252,8 +253,9 @@ export default async function PrudentDashboard({ searchParams }: { searchParams:
         </div>
       </Container>
 
-      {/* Row 3: per-transaction bars, full width */}
+      {/* Row 3: per-transaction bars | open alerts, 7:5 */}
       <Container>
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 [&>*:first-child]:lg:col-span-7 [&>*:last-child]:lg:col-span-5">
         <ChartCard
           kind="bar"
           title="Capital by transaction"
@@ -275,6 +277,27 @@ export default async function PrudentDashboard({ searchParams }: { searchParams:
             { key: 'stockAtPlan', label: 'Stock at plan', color: CHART_COLORS[4], values: perTxn.map((t) => t.stockAtPlan) },
           ]}
         />
+
+        <section className="flex w-full flex-col rounded-lg border border-[#DCDCDC] bg-[#FDFDFD]">
+          <header className="flex flex-col gap-0.5 border-b border-[#DCDCDC] px-5 py-4">
+            <h2 className="text-xl font-bold leading-[30px] text-[#292929]">Open alerts</h2>
+            <p className="text-sm leading-5 text-[#525252]">
+              Risks raised automatically by the rules engine and not yet resolved, newest first. Recommendations recorded against an alert appear beneath it.
+            </p>
+          </header>
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <AlertList
+              alerts={views.flatMap((v) => v.alerts).filter((a) => a.status !== 'resolved')}
+              recommendations={views.flatMap((v) => v.recommendations)}
+              transactionLabel={(id) => {
+                const v = views.find((x) => x.transaction.id === id);
+                return v ? { label: v.investee.name, href: `/prudent/transactions/${id}` } : null;
+              }}
+              emptyTitle="No open alerts"
+            />
+          </div>
+        </section>
+        </div>
       </Container>
 
       {/* Row 4: filters + table */}
