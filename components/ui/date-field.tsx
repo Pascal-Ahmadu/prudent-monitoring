@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/20/solid';
+import { ChevronLeftIcon, ChevronRightIcon } from '@heroicons/react/20/solid';
+import { CalendarDaysIcon } from '@heroicons/react/24/outline';
 import { isInside, Popover } from './popover';
 
 export const WEEKDAYS = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
@@ -190,7 +191,7 @@ export function DateField({
             error ? 'border-error-500 focus:border-error-500 focus:ring-error-500/15' : 'border-neutral-300 focus:border-brand-300 focus:ring-brand-100'
           } ${open && !error ? 'border-brand-300 ring-4 ring-brand-100' : ''}`}
         >
-          <CalendarIcon className="h-5 w-5 shrink-0 text-neutral-500" aria-hidden />
+          <CalendarDaysIcon className="h-5 w-5 shrink-0 text-neutral-500" strokeWidth={1.5} aria-hidden />
           <span className={`truncate ${value ? 'text-neutral-900' : 'text-neutral-500'}`}>{value ? formatLabel(value) : placeholder}</span>
         </button>
 

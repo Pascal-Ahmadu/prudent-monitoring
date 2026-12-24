@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { CalendarIcon } from '@heroicons/react/20/solid';
+import { CalendarDaysIcon } from '@heroicons/react/24/outline';
 import { CalendarPanel, formatLabel, parseIso, todayIso, toIso } from './date-field';
 
 /**
@@ -90,7 +90,7 @@ export function DateRangeButton({
           open ? 'border-brand-300 ring-4 ring-brand-100' : 'border-neutral-300'
         }`}
       >
-        <CalendarIcon className="h-5 w-5 shrink-0 text-neutral-700" aria-hidden />
+        <CalendarDaysIcon className="h-5 w-5 shrink-0 text-neutral-700" strokeWidth={1.5} aria-hidden />
         <span className="truncate">{label}</span>
       </button>
 
