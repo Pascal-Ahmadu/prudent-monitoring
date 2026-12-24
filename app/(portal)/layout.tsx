@@ -1,10 +1,11 @@
 import Link from 'next/link';
-import { Logo } from '@/components/ui/logo';
+import { Logo, LogoMark } from '@/components/ui/logo';
 import { logoutAction } from '@/app/(auth)/login/actions';
 import { requireSession } from '@/lib/server/session';
 import { getServices } from '@/lib/server/context';
 import type { Role } from '@/lib/domain/types';
 import { HeaderActions } from './_components/HeaderActions';
+import { MobileMenu } from './_components/MobileMenu';
 import { PortalNav, type NavItem } from './_components/PortalNav';
 import { UserMenu } from './_components/UserMenu';
 
@@ -33,11 +34,13 @@ const NAV: Record<Role, NavItem[]> = {
 const ALERTS_PATH: Record<Role, string> = { prudent: '/prudent/alerts', investor: '/investor/alerts', investee: '/investee/alerts' };
 
 /**
- * Portal shell per spec: brand-700 header (spec 72px, raised 50% to 108px on
- * request, fixed to the top while scrolling) with white logotype, pill nav,
- * icon buttons and a 40px avatar; 1px brand-600 divider; white main with
- * 48px top / 96px bottom padding and 32px section gaps inside a 1280px
- * container with 32px gutters.
+ * Portal shell.
+ * Desktop (lg+): brand-700 bar (spec 72px, raised 50% to 108px on request,
+ * sticky) with white logotype, tab-panel nav, icon actions and a 40px avatar;
+ * 1px brand-600 divider; main with 48px top / 96px bottom padding.
+ * Mobile: 64px brand-700 bar (12/8/12/16 padding, shadow-sm) with the mark
+ * only and a 40px menu button opening a drawer; main with 32px top / 48px
+ * bottom padding. Sections keep 32px gaps on both.
  *
  * The session is read here only for display; every page re-checks it with
  * requireSession(role) next to its data.
@@ -48,12 +51,13 @@ export default async function PortalLayout({ children }: LayoutProps<'/'>) {
   const user = await store.users.get(session.userId);
   const openAlerts = (await app.listAlerts(session)).filter((a) => a.status !== 'resolved').length;
   const items = NAV[session.role];
+  const name = user?.name ?? session.userId;
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
-      {/* Fixed to the top while scrolling; bar height is the spec's 72px raised by 50% to 108px. */}
       <header className="sticky top-0 z-30 bg-brand-700 text-white">
-        <div className="mx-auto flex h-[108px] w-full max-w-[1280px] items-center justify-between gap-4 px-4 sm:px-8">
+        {/* Desktop bar */}
+        <div className="mx-auto hidden h-[108px] w-full max-w-[1280px] items-center justify-between gap-4 px-8 lg:flex">
           <div className="flex h-full items-stretch gap-4">
             <Link href={items[0].href} aria-label="Prudent Monitoring home" className="flex items-center">
               <Logo tone="light" height={48} />
@@ -62,15 +66,30 @@ export default async function PortalLayout({ children }: LayoutProps<'/'>) {
           </div>
           <div className="flex items-center gap-4">
             <HeaderActions searchPath={items[0].href} settingsPath="/settings" alertsPath={ALERTS_PATH[session.role]} openAlerts={openAlerts} />
-            <UserMenu name={user?.name ?? session.userId} email={user?.email ?? ''} roleLabel={ROLE_LABEL[session.role]} logout={logoutAction} />
+            <UserMenu name={name} email={user?.email ?? ''} roleLabel={ROLE_LABEL[session.role]} logout={logoutAction} />
           </div>
         </div>
-        <div className="h-px bg-brand-600" aria-hidden />
-        <div className="mx-auto w-full max-w-[1280px] px-4 sm:px-8 lg:hidden">
-          <PortalNav items={items} mobile />
+
+        {/* Mobile bar */}
+        <div className="flex h-16 items-center justify-between py-3 pl-4 pr-2 shadow-sm lg:hidden">
+          <Link href={items[0].href} aria-label="Prudent Monitoring home" className="flex items-center">
+            <LogoMark tone="light" size={32} />
+          </Link>
+          <MobileMenu
+            items={items}
+            name={name}
+            email={user?.email ?? ''}
+            roleLabel={ROLE_LABEL[session.role]}
+            searchPath={items[0].href}
+            settingsPath="/settings"
+            alertsPath={ALERTS_PATH[session.role]}
+            openAlerts={openAlerts}
+            logout={logoutAction}
+          />
         </div>
+        <div className="hidden h-px bg-brand-600 lg:block" aria-hidden />
       </header>
-      <main className="flex w-full flex-1 flex-col gap-8 pb-24 pt-12">{children}</main>
+      <main className="flex w-full flex-1 flex-col gap-8 pb-12 pt-8 lg:pb-24 lg:pt-12">{children}</main>
     </div>
   );
 }

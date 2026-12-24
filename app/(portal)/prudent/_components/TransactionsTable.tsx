@@ -28,8 +28,9 @@ export function TransactionsTable({
   detailPath: (id: string) => string;
 }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white shadow-sm">
-      <div className="overflow-x-auto">
+    <div className="relative -mx-4 overflow-hidden border-y border-neutral-200 bg-white shadow-sm sm:mx-0 sm:rounded-lg sm:border">
+      {/* relative: absolutely positioned descendants (sr-only labels) must be contained by the scroll area, not the page. */}
+      <div className="relative overflow-x-auto">
         <table className="w-full min-w-[960px] border-collapse">
           <thead>
             <tr className="h-11 border-b border-neutral-200 bg-neutral-50 text-left text-xs font-medium text-neutral-600">

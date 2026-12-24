@@ -34,7 +34,7 @@ export function Greeting({ name, subtitle }: { name: string; subtitle: string })
 
   return (
     <div className="flex flex-col gap-1">
-      <h1 className="text-[30px] font-semibold leading-[38px] text-neutral-900">
+      <h1 className="text-2xl font-semibold leading-8 text-neutral-900 lg:text-[30px] lg:leading-[38px]">
         Good {state.part}, {name}
       </h1>
       <p className="text-base text-neutral-600">
