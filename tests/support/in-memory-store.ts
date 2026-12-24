@@ -3,7 +3,7 @@
  * full use-case layer runs with no database, no HTTP and no React.
  */
 
-import type { Clock, IdGenerator, Store, Table } from '@/lib/app/ports';
+import type { Store, Table } from '@/lib/app/ports';
 
 export class InMemoryTable<T extends { id: string }> implements Table<T> {
   private readonly rows = new Map<string, T>();
@@ -40,6 +40,8 @@ export class InMemoryTable<T extends { id: string }> implements Table<T> {
 export function createInMemoryStore(): Store {
   return {
     users: new InMemoryTable(),
+    credentials: new InMemoryTable(),
+    sessions: new InMemoryTable(),
     investors: new InMemoryTable(),
     investees: new InMemoryTable(),
     transactions: new InMemoryTable(),
@@ -56,24 +58,4 @@ export function createInMemoryStore(): Store {
   };
 }
 
-export class FixedClock implements Clock {
-  constructor(private iso: string) {}
-
-  now(): string {
-    return this.iso;
-  }
-
-  set(iso: string): void {
-    this.iso = iso;
-  }
-}
-
-export class SequentialIds implements IdGenerator {
-  private readonly counters = new Map<string, number>();
-
-  next(prefix: string): string {
-    const n = (this.counters.get(prefix) ?? 0) + 1;
-    this.counters.set(prefix, n);
-    return `${prefix}-${n}`;
-  }
-}
+export { FixedClock, SequentialIds } from '@/lib/app/runtime';
