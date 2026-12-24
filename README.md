@@ -1,40 +1,93 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Prudent Monitoring
 
-## Getting Started
+A transaction-monitoring platform for commodity-trade finance. Prudent verifies deals that investors finance and investees operate; this MVP gives all three parties one live, access-controlled view of the same facts, with Prudent in control of what gets published.
 
-First, run the development server:
+Built for the Ark Capital senior product engineer assessment. Runs on Cloudflare Workers with D1 and R2.
+
+- Product requirements: [docs/PRD.md](docs/PRD.md)
+- Technical document: [docs/TECHNICAL.md](docs/TECHNICAL.md)
+- Architecture decisions: [docs/decisions](docs/decisions/README.md)
+- Demo click path: [docs/DEMO-SCRIPT.md](docs/DEMO-SCRIPT.md)
+
+## What it does
+
+- **Three portals, one record.** Prudent manages transactions, reports, repayments, milestones and alerts. Investors see the deals they finance. Investees see their own. Scope is enforced in the application layer; out-of-scope reads return 404 so existence is never leaked.
+- **Draft, verify, publish.** Monitoring reports stay private until Prudent publishes them. Published reports are versioned; amendments keep the history and a reason.
+- **Dynamic metrics.** Outstanding exposure, procurement deviation, gross margin, price exposure and stock value are computed from recorded facts, never typed in.
+- **Risk alerts.** A rules engine raises alerts for procurement shortfalls, overdue milestones, adverse price moves and stale market data, on publish and on a six-hourly schedule. Prudent acknowledges and resolves them with notes and records recommendations the investor sees.
+- **Commodity prices.** Soybeans come from CBOT futures via Yahoo Finance, converted at a live USD/NGN rate. Sesame and lithium have no credible free feed, so they are simulated and labelled as such everywhere.
+- **Evidence.** Photos and PDFs attach to reports and are stored in R2; downloads are scoped the same way as reports.
+- **AI drafting (optional).** With an Anthropic key, Prudent can draft resolution notes and investor recommendations from an alert's facts. Nothing is saved until a person submits it.
+
+## Run it locally
+
+Requires Node 24 and npm.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm ci
+npm run db:reset      # applies D1 migrations and seeds sample data (local)
+npm run dev           # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Sample accounts:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Portal | Email | Password |
+| --- | --- | --- |
+| Prudent | analyst@prudent.test | Prudent!2026 |
+| Investor A | investor.a@prudent.test | InvestorA!2026 |
+| Investor B | investor.b@prudent.test | InvestorB!2026 |
+| Investee: Alpha Commodities | alpha@prudent.test | Alpha!2026 |
+| Investee: Horizon Trading | horizon@prudent.test | Horizon!2026 |
+| Investee: Meridian Minerals | meridian@prudent.test | Meridian!2026 |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+To refresh market prices locally, run the Worker and trigger the cron:
 
-## Learn More
+```bash
+npx wrangler dev --test-scheduled --port 8787
+curl "http://localhost:8787/__scheduled?cron=0+*/6+*+*+*"
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Checks
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm run check         # lint, typecheck, tests
+npm test              # 440 tests: domain, BDD features, adapters, AI, storage
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+CI runs the same on Linux plus the OpenNext build, which is the authoritative build (OpenNext is not fully supported on Windows).
 
-## Deploy on Vercel
+## Configuration
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Variable or binding | Where | Purpose |
+| --- | --- | --- |
+| `DB` | `wrangler.jsonc` | D1 database |
+| `EVIDENCE` | `wrangler.jsonc` | R2 bucket for evidence files (`npx wrangler r2 bucket create prudent-monitoring-evidence`) |
+| `ANTHROPIC_API_KEY` | `.dev.vars` locally, `wrangler secret put` in production | Enables Draft with AI. Hidden when unset. |
+| `ANTHROPIC_MODEL` | same | Overrides the default Claude Opus 5.5 |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Deploy
 
-## AI drafting (optional)
+```bash
+npx wrangler login                       # token needs D1 and R2 scopes
+npm run db:migrate:remote
+npm run db:seed:remote                   # sample data; skip for a clean environment
+npx wrangler secret put ANTHROPIC_API_KEY
+npm run deploy
+```
 
-Set `ANTHROPIC_API_KEY` to enable the **Draft with AI** button in the Resolve and Recommend modals on the Prudent alerts page (see [ADR 0010](docs/decisions/0010-ai-drafting.md)). Locally, put it in `.dev.vars` (gitignored); on Cloudflare, `wrangler secret put ANTHROPIC_API_KEY`. `ANTHROPIC_MODEL` overrides the default Claude Opus 5.5 model. Without the key the button is hidden and nothing else changes.
+## Repository layout
+
+```
+app/            Next.js App Router: (auth) login, (portal) prudent / investor / investee / settings
+components/     UI primitives from the Figma spec, chart cards, portal widgets
+lib/domain      Pure rules: metrics, alert rules, timelines, money in kobo
+lib/app         Use cases with access control over Store / Clock / IdGenerator ports
+lib/db          Drizzle schema, D1 and node:sqlite adapters
+lib/market      Price providers (Yahoo, simulated), FX, cron refresh
+lib/ai          Drafter port and Anthropic adapter
+lib/storage     Blob store port, R2 adapter, evidence rules
+features/       Gherkin specs (access control, report lifecycle, alerts, pricing)
+tests/          Vitest: domain, BDD, adapters, market, AI, storage
+drizzle/        Migrations and seed SQL (generated through the use cases)
+docs/           PRD, technical document, ADRs, demo script
+```
