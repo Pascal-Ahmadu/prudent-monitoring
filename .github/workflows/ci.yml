@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# The Linux build is the authoritative gate: OpenNext warns it is not fully
+# supported on Windows, where local development happens.
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type-check (fresh checkout, no build output)
+        run: npm run typecheck
+
+      - name: Unit, BDD and adapter tests
+        run: npm test
+
+      - name: Migrations and seed are reproducible
+        run: |
+          npm run seed:generate
+          git diff --stat --exit-code drizzle/migrations
+
+      - name: OpenNext build for Cloudflare Workers
+        run: npm run build:cf
