@@ -91,7 +91,10 @@ export function anthropicDrafter({ apiKey, model = 'claude-opus-5-5', fetchImpl,
         headers: { 'content-type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
         body: JSON.stringify({
           model,
-          max_tokens: 400,
+          // Opus 5.5 reasons before it answers; a small max_tokens can be spent on reasoning alone and leave no text block,
+          // so give it room and ask for minimal effort (short factual notes do not need deep reasoning).
+          max_tokens: 1024,
+          output_config: { effort: 'low' },
           system: SYSTEM,
           messages: [{ role: 'user', content: `${INSTRUCTIONS[kind]}\n\nFacts:\n${facts}` }],
         }),
@@ -101,13 +104,17 @@ export function anthropicDrafter({ apiKey, model = 'claude-opus-5-5', fetchImpl,
         console.error(JSON.stringify({ event: 'ai.draft_failed', status: res.status, body }));
         throw new DrafterUnavailableError(res.status === 401 || res.status === 403 ? 'AI drafting is not configured correctly.' : 'AI drafting is not available right now.');
       }
-      const json = (await res.json()) as { content?: { type: string; text?: string }[] };
+      const json = (await res.json()) as { content?: { type: string; text?: string }[]; stop_reason?: string };
+      console.log(JSON.stringify({ event: 'ai.response', status: res.status, blocks: (json.content ?? []).map((c) => c.type), stop: json.stop_reason }));
       const text = (json.content ?? [])
         .filter((c) => c.type === 'text' && c.text)
         .map((c) => c.text!.trim())
         .join('\n')
         .trim();
-      if (!text) throw new DrafterUnavailableError();
+      if (!text) {
+        console.error(JSON.stringify({ event: 'ai.draft_failed', reason: 'empty_text', stop: json.stop_reason, blocks: (json.content ?? []).map((c) => c.type) }));
+        throw new DrafterUnavailableError('The model returned no text. Try again.');
+      }
       return text;
     } finally {
       clearTimeout(timer);
