@@ -7,7 +7,7 @@ import { NextResponse, type NextRequest } from 'next/server';
  */
 
 const SESSION_COOKIE = 'pm_session';
-const PORTAL_PREFIXES = ['/prudent', '/investor', '/investee'];
+const PORTAL_PREFIXES = ['/prudent', '/investor', '/investee', '/settings'];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -23,5 +23,5 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/prudent/:path*', '/investor/:path*', '/investee/:path*'],
+  matcher: ['/prudent/:path*', '/investor/:path*', '/investee/:path*', '/settings/:path*'],
 };
