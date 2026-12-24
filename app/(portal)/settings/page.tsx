@@ -1,16 +1,22 @@
 import type { Metadata } from 'next';
-import { Avatar } from '@/components/ui/avatar';
-import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { Container } from '@/components/ui/container';
+import { FormSection } from '@/components/ui/form-card';
 import { getServices } from '@/lib/server/context';
 import { requireSession } from '@/lib/server/session';
 import { ChangePasswordForm } from './_components/ChangePasswordForm';
+import { ProfileForm } from './_components/ProfileForm';
 
 export const metadata: Metadata = { title: 'Settings' };
 
 const ROLE_LABEL = { prudent: 'Prudent staff', investor: 'Investor', investee: 'Investee' } as const;
 
-/** Account settings reached from the header's settings button. Layout is provisional until a spec arrives. */
+/**
+ * Settings per the desktop form spec: a neutral-50 main area holding
+ * 640px-wide sections (header + form card), 32px apart. Personal info and
+ * password are editable; the account's role and organisation are shown
+ * read-only since Prudent controls access.
+ */
 export default async function SettingsPage() {
   const session = await requireSession();
   const { store } = await getServices();
@@ -20,38 +26,39 @@ export default async function SettingsPage() {
       ? await store.investors.get(session.partyId)
       : await store.investees.get(session.partyId)
     : null;
+  const [firstName = '', ...rest] = (user?.name ?? '').split(/\s+/).filter(Boolean);
+  const lastName = rest.join(' ');
 
   return (
-    <Container className="flex flex-col gap-8">
-      <h1 className="text-[30px] font-semibold leading-[38px] text-neutral-900">Settings</h1>
+    <div className="-mb-12 -mt-8 flex flex-1 flex-col gap-8 bg-neutral-50 pb-12 pt-8 lg:-mb-24 lg:-mt-12 lg:pb-24 lg:pt-12">
+      <Container>
+        <FormSection title="Personal info" description="Update your name and the email you sign in with.">
+          <ProfileForm firstName={firstName} lastName={lastName} email={user?.email ?? ''} />
+        </FormSection>
+      </Container>
 
-      <Card>
-        <CardHeader title="Account" description="Who you are signed in as." />
-        <CardBody className="flex items-center gap-4">
-          <Avatar name={user?.name ?? session.userId} size={56} />
-          <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
-            <dt className="text-neutral-500">Name</dt>
-            <dd className="text-neutral-900">{user?.name}</dd>
-            <dt className="text-neutral-500">Email</dt>
-            <dd className="text-neutral-900">{user?.email}</dd>
-            <dt className="text-neutral-500">Role</dt>
-            <dd className="text-neutral-900">{ROLE_LABEL[session.role]}</dd>
+      <Container>
+        <FormSection title="Access" description="Granted by Prudent. Contact your relationship manager to change it.">
+          <div className="mx-auto flex w-full max-w-[640px] flex-col gap-3 rounded-xl bg-white p-6 shadow-sm ring-1 ring-neutral-200/60">
+            <div className="flex items-center justify-between gap-4">
+              <span className="text-sm font-medium text-neutral-700">Role</span>
+              <Badge tone="brand">{ROLE_LABEL[session.role]}</Badge>
+            </div>
             {party ? (
-              <>
-                <dt className="text-neutral-500">Organisation</dt>
-                <dd className="text-neutral-900">{party.name}</dd>
-              </>
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-sm font-medium text-neutral-700">Organisation</span>
+                <span className="text-sm text-neutral-900">{party.name}</span>
+              </div>
             ) : null}
-          </dl>
-        </CardBody>
-      </Card>
+          </div>
+        </FormSection>
+      </Container>
 
-      <Card>
-        <CardHeader title="Password" description="Choose a new password for this account." />
-        <CardBody>
+      <Container>
+        <FormSection title="Password" description="Choose a new password for this account. You stay signed in on this device.">
           <ChangePasswordForm />
-        </CardBody>
-      </Card>
-    </Container>
+        </FormSection>
+      </Container>
+    </div>
   );
 }

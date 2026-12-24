@@ -1,5 +1,6 @@
 'use server';
 
+import { revalidatePath } from 'next/cache';
 import { verifyPassword } from '@/lib/auth/password';
 import { type ActionState, str } from '@/lib/server/actions';
 import { getServices } from '@/lib/server/context';
@@ -35,4 +36,36 @@ export async function changePasswordAction(_prev: ActionState, formData: FormDat
     details: { via: str(formData, 'via') || 'settings' },
   });
   return { ok: true, message: 'Password updated.' };
+}
+
+/** Updates the signed-in user's display name and email. The email must stay unique; it is the login identity. */
+export async function updateProfileAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
+  const session = await requireSession();
+  const firstName = str(formData, 'firstName');
+  const lastName = str(formData, 'lastName');
+  const email = str(formData, 'email').toLowerCase();
+  const values = { firstName, lastName, email };
+
+  const fieldErrors: Record<string, string> = {};
+  if (!firstName) fieldErrors.firstName = 'Required.';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fieldErrors.email = 'Enter a valid email address.';
+  if (Object.keys(fieldErrors).length > 0) return { ok: false, message: 'Please correct the highlighted fields.', fieldErrors, values };
+
+  const { store } = await getServices();
+  const taken = (await store.users.where({ email })).some((u) => u.id !== session.userId);
+  if (taken) return { ok: false, message: 'That email is already in use.', fieldErrors: { email: 'Already in use by another account.' }, values };
+
+  const name = [firstName, lastName].filter(Boolean).join(' ');
+  await store.users.update(session.userId, { name, email });
+  await store.auditLog.insert({
+    id: `audit-${crypto.randomUUID()}`,
+    actorUserId: session.userId,
+    action: 'user.profile_updated',
+    entityType: 'user',
+    entityId: session.userId,
+    at: new Date().toISOString(),
+    details: { name, email },
+  });
+  revalidatePath('/', 'layout');
+  return { ok: true, message: 'Profile saved.', values };
 }

@@ -1,27 +1,40 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useRef } from 'react';
 import { Button } from '@/components/ui/button';
+import { FormCard } from '@/components/ui/form-card';
 import { FormMessage } from '@/components/ui/form-message';
 import { InputField } from '@/components/ui/input';
 import type { ActionState } from '@/lib/server/actions';
 import { changePasswordAction } from '../actions';
 
+/** Password card in the spec's form-card layout: current, new and confirm, footer with Cancel and Update password. */
 export function ChangePasswordForm() {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(changePasswordAction, {});
+  const formRef = useRef<HTMLFormElement>(null);
   const errors = pending ? undefined : state.fieldErrors;
 
   return (
-    <form action={formAction} noValidate className="flex max-w-[360px] flex-col gap-5">
-      <InputField id="currentPassword" name="currentPassword" type="password" label="Current password" autoComplete="current-password" error={errors?.currentPassword} required />
-      <InputField id="newPassword" name="newPassword" type="password" label="New password" autoComplete="new-password" hint="At least 8 characters." error={errors?.newPassword} required />
-      <InputField id="confirmPassword" name="confirmPassword" type="password" label="Confirm new password" autoComplete="new-password" error={errors?.confirmPassword} required />
-      {!pending && state.message ? <FormMessage message={state.message} tone={state.ok ? 'success' : 'error'} /> : null}
-      <div>
-        <Button type="submit" size="md" disabled={pending} aria-busy={pending}>
-          {pending ? 'Updating…' : 'Update password'}
-        </Button>
-      </div>
+    <form ref={formRef} action={formAction} noValidate>
+      <FormCard
+        footer={
+          <>
+            <Button type="button" variant="secondary" size="md" disabled={pending} onClick={() => formRef.current?.reset()}>
+              Cancel
+            </Button>
+            <Button type="submit" size="md" disabled={pending} aria-busy={pending}>
+              {pending ? 'Updating…' : 'Update password'}
+            </Button>
+          </>
+        }
+      >
+        <InputField id="currentPassword" name="currentPassword" type="password" label="Current password" autoComplete="current-password" error={errors?.currentPassword} required />
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+          <InputField id="newPassword" name="newPassword" type="password" label="New password" autoComplete="new-password" hint="At least 8 characters." error={errors?.newPassword} required />
+          <InputField id="confirmPassword" name="confirmPassword" type="password" label="Confirm new password" autoComplete="new-password" error={errors?.confirmPassword} required />
+        </div>
+        {!pending && state.message ? <FormMessage message={state.message} tone={state.ok ? 'success' : 'error'} /> : null}
+      </FormCard>
     </form>
   );
 }
