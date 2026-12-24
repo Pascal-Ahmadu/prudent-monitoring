@@ -40,6 +40,8 @@ describe('formatNairaCompact', () => {
 
   it('keeps one decimal when needed', () => {
     expect(formatNairaCompact(12_550_000_000)).toBe('₦125.5m');
+    expect(formatNairaCompact(115_000_000)).toBe('₦1.15m');
+    expect(formatNairaCompact(109_852_800)).toBe('₦1.1m');
   });
 
   it('uses thousands and billions where appropriate', () => {

@@ -68,7 +68,7 @@ type Props = {
 /** Axis formatters take the decimals the tick step needs, so neighbouring ticks never collapse to the same label. */
 const FORMATTERS: Record<AxisFormat, (v: number, decimals: number) => string> = {
   'naira-millions': (v, d) => `₦${v.toFixed(d)}m`,
-  'naira-thousands': (v, d) => (v >= 1000 ? `₦${(v / 1000).toFixed(Math.max(1, d))}m` : `₦${v.toFixed(d)}k`),
+  'naira-thousands': (v, d) => (v >= 1000 ? `₦${Number((v / 1000).toFixed(Math.max(2, d)))}m` : `₦${v.toFixed(d)}k`),
   count: (v) => v.toFixed(0),
 };
 

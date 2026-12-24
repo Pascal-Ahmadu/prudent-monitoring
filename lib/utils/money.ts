@@ -26,7 +26,11 @@ export function formatNaira(kobo: Kobo): string {
   return `${sign}₦${text}`;
 }
 
-/** Abbreviated ₦ amount for tiles: ₦950, ₦250k, ₦125.5m, ₦1.5bn. */
+/**
+ * Abbreviated ₦ amount for tiles: ₦950, ₦250k, ₦125.5m, ₦1.15m, ₦1.5bn. Keeps two
+ * decimals when they carry information, so a reader can reproduce a percentage from
+ * the figures shown (₦1.15m projected, not ₦1.1m).
+ */
 export function formatNairaCompact(kobo: Kobo): string {
   const sign = kobo < 0 ? '-' : '';
   const naira = Math.abs(kobo) / KOBO_PER_NAIRA;
@@ -37,7 +41,7 @@ export function formatNairaCompact(kobo: Kobo): string {
   ];
   for (const [size, suffix] of units) {
     if (naira >= size) {
-      const value = Number((naira / size).toFixed(1));
+      const value = Number((naira / size).toFixed(2));
       return `${sign}₦${value}${suffix}`;
     }
   }

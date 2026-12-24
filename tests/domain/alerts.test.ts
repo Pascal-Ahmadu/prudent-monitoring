@@ -187,6 +187,18 @@ describe('adverse price move rule', () => {
     expect(alert?.data.priceExposure).toBeCloseTo(-0.15, 6);
   });
 
+  it('says so in the message when the adverse move rests on a simulated price', () => {
+    const input = baseInput('alpha');
+    const projected = input.transaction.projectedSellingPricePerUnitKobo;
+    input.marketPrice = { pricePerUnitKobo: Math.round(projected * 0.85), fetchedAt: hoursBefore(SEED_NOW, 1), isSimulated: true };
+    const alert = evaluateAlertRules(input).find((a) => a.rule === 'adverse_price_move');
+    expect(alert?.message).toContain('simulated price');
+    expect(alert?.data.priceBasis).toBe('simulated');
+    const live = baseInput('alpha');
+    live.marketPrice = { pricePerUnitKobo: Math.round(projected * 0.85), fetchedAt: hoursBefore(SEED_NOW, 1), isSimulated: false };
+    expect(evaluateAlertRules(live).find((a) => a.rule === 'adverse_price_move')?.message).not.toContain('simulated');
+  });
+
   it('does not fire for a small dip within tolerance', () => {
     const input = baseInput('alpha');
     const projected = input.transaction.projectedSellingPricePerUnitKobo;

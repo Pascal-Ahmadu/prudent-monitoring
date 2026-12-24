@@ -152,7 +152,7 @@ export const createMonitoringApp: CreateMonitoringApp = ({ store, clock, ids }) 
       transaction,
       reports,
       milestones,
-      marketPrice: market ? { pricePerUnitKobo: market.pricePerUnitKobo, fetchedAt: market.fetchedAt } : null,
+      marketPrice: market ? { pricePerUnitKobo: market.pricePerUnitKobo, fetchedAt: market.fetchedAt, isSimulated: market.isSimulated } : null,
       existingOpenAlerts: existing,
       now: clock.now(),
       staleAfterHours: STALE_AFTER_HOURS,

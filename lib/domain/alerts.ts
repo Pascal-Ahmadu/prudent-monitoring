@@ -13,7 +13,7 @@ export interface AlertEvaluationInput {
   reports: MonitoringReport[];
   milestones: Milestone[];
   /** Latest market price already converted to kobo per transaction unit, or null when unavailable. */
-  marketPrice: { pricePerUnitKobo: Kobo; fetchedAt: string } | null;
+  marketPrice: { pricePerUnitKobo: Kobo; fetchedAt: string; isSimulated?: boolean } | null;
   /** Alerts already on this transaction; open/acknowledged ones suppress re-raising. */
   existingOpenAlerts: Alert[];
   /** ISO 8601 "now", injected for determinism. */
@@ -113,9 +113,10 @@ function adversePriceMove(input: AlertEvaluationInput): AlertCandidate | null {
     transactionId: transaction.id,
     rule: 'adverse_price_move',
     severity: 'medium',
-    message: `Market price is ${pct(-exposure)} below the projected selling price (tolerance ${pct(threshold)}).`,
+    message: `Market price is ${pct(-exposure)} below the projected selling price (tolerance ${pct(threshold)}).${marketPrice.isSimulated ? ' Based on a simulated price, not market data.' : ''}`,
     data: {
       priceExposure: exposure,
+      priceBasis: marketPrice.isSimulated ? 'simulated' : 'live',
       marketPricePerUnitKobo: marketPrice.pricePerUnitKobo,
       projectedSellingPricePerUnitKobo: transaction.projectedSellingPricePerUnitKobo,
       threshold,
