@@ -12,6 +12,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test:e2e": "playwright test",
     "demo:live": "node scripts/live-demo-data.mjs",
+    "demo:live:remote": "node scripts/live-demo-data.mjs --base https://prudent-monitoring.carm-portal.workers.dev",
     "build:cf": "opennextjs-cloudflare build",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",

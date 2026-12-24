@@ -3,8 +3,9 @@
  * seed cannot create: a file in R2 and a recommendation on an alert that only
  * exists once prices have been fetched.
  *
- *   BASE_URL=https://prudent-monitoring.carm-portal.workers.dev npm run demo:live
- *   npm run demo:live                      # defaults to http://localhost:3000
+ *   npm run demo:live:remote               # the live Cloudflare deployment
+ *   npm run demo:live                      # a local dev server on http://localhost:3000
+ *   node scripts/live-demo-data.mjs --base https://other-host.example
  *
  * Run it after `db:seed` / `db:seed:remote`. It signs in as the seeded Prudent
  * analyst through the real login form, runs the risk check (which also refreshes
@@ -17,7 +18,8 @@
 import { readFileSync } from 'node:fs';
 import { chromium } from '@playwright/test';
 
-const BASE = (process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
+const argBase = process.argv.indexOf('--base');
+const BASE = (argBase >= 0 ? process.argv[argBase + 1] : process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 const EMAIL = process.env.PRUDENT_EMAIL ?? 'analyst@prudent.test';
 const PASSWORD = process.env.PRUDENT_PASSWORD ?? 'Prudent!2026';
 const PDF = new URL('../docs/samples/alpha-site-inspection-2026-12-20.pdf', import.meta.url);
@@ -33,7 +35,15 @@ const T = 90_000;
 const log = (msg) => console.log(`[demo:live] ${msg}`);
 
 async function signIn(page) {
-  await page.goto(`${BASE}/login`, { timeout: T });
+  try {
+    await page.goto(`${BASE}/login`, { timeout: T });
+  } catch (e) {
+    const first = String(e).split(/\r?\n/)[0];
+    throw new Error(
+      [`Could not open ${BASE}/login: ${first}`, '  For the live site run: npm run demo:live:remote', '  For a local run start the dev server first (npm run dev), then: npm run demo:live'].join('\n'),
+      { cause: e },
+    );
+  }
   await page.getByLabel(/email/i).fill(EMAIL);
   await page.getByLabel(/password/i).fill(PASSWORD);
   await page.getByRole('button', { name: /sign in/i }).click();
@@ -96,6 +106,9 @@ try {
   await attachEvidence(page);
   await recommendOnMeridian(page);
   log('done');
+} catch (e) {
+  console.error(`[demo:live] ${e instanceof Error ? e.message : String(e)}`);
+  process.exitCode = 1;
 } finally {
   await browser.close();
 }

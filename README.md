@@ -47,8 +47,8 @@ npm run dev           # http://localhost:3000
 The seed creates the same accounts listed under Live above. Two things a SQL seed cannot create are added by a script that drives the running app as the Prudent analyst: the evidence file on Alpha's published report and a recommendation on Meridian's price alert. It runs the risk check first so prices and alerts exist, and it is safe to run twice.
 
 ```bash
-npm run demo:live                                   # against http://localhost:3000
-BASE_URL=https://prudent-monitoring.carm-portal.workers.dev npm run demo:live
+npm run demo:live:remote    # the live deployment
+npm run demo:live           # a local dev server on http://localhost:3000
 ```
 
 To refresh market prices locally, run the Worker and trigger the cron:

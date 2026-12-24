@@ -71,7 +71,7 @@ Recording the workflow changes the live data (a published report, a repayment). 
 
 ```bash
 npm run db:seed:remote
-BASE_URL=https://prudent-monitoring.carm-portal.workers.dev npm run demo:live
+npm run demo:live:remote
 ```
 
 The first command reloads the seed (Investor A back to ₦130m, Investor B to ₦50m, one open shortfall alert). The second runs the risk check so live prices and the Meridian price alert exist, re-attaches the inspection PDF to Alpha's published report, and records the recommendation on the Meridian alert.
