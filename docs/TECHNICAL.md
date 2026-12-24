@@ -86,12 +86,50 @@ Over 470 tests in four layers, run by `npm test` and in CI (the browser layer by
 - **Observability**: Workers observability is on; the app logs structured JSON events (`action.failed`, `ai.draft_failed`, market refresh outcomes).
 - **Cron**: `0 */6 * * *` refreshes prices and runs all rules. Locally: `wrangler dev --test-scheduled`.
 
-## 10. Known limitations and next steps
+## 10. Trade-offs
 
-- Investor and investee users cannot open a transaction detail page yet; they see everything on their dashboards and alerts pages. A read-only detail view is the next screen.
-- The R2 bucket must be created with a token that has R2 scope; until then uploads report "File storage is not configured" and everything else works.
+Each of these cost something. The ADR records the alternatives considered.
+
+| Decision | What it bought | What it cost | ADR |
+| --- | --- | --- | --- |
+| Hexagonal layering with the use cases as the only write path | Rules testable without a browser or database; UI and storage swappable; one audit trail | More files and indirection than a page-calls-database MVP | 0002 |
+| Out-of-scope reads return 404, not 403 | An investor cannot probe for another investor's deals | Harder to debug a wrong link; needed route groups so streaming skeletons could not leak a 200 | 0005 |
+| Money as integer kobo | No floating-point drift in exposure and margin | Every display site must format; seed and CSV carry large integers | 0003 |
+| Simulated sesame and lithium prices, labelled | A working price panel and alert path for all three commodities | Two of three series are not real; a reader must notice the label | 0006 |
+| Seed generated through the use cases | Seed can never disagree with the rules; CI proves it | Slower to hand-edit a fixture; regenerating is a build step | 0007 |
+| Hand-drawn SVG charts | Small bundle, server-rendered, no client fetching | Three chart kinds only; no zoom, tooltips are basic | n/a |
+| Cloudflare Workers via OpenNext | One deployable for app, cron, D1 and R2; near-zero cost | Build only authoritative on Linux; Cache Components unavailable; some Node APIs absent | 0001, 0009 |
+| AI drafting as an optional port | Useful triage help without a hard dependency; feature disappears without a key | A second external service to monitor; model output must always be edited by a person | 0010 |
+
+## 11. How AI was used during the build
+
+Two distinct uses, and they should not be confused.
+
+**In the product.** One feature: Draft with AI on the alerts page (section 7). Prudent only, structured facts in, two to four sentences out, nothing stored until an analyst edits and submits it.
+
+**In the build.** Claude Code was used as a pair programmer for the whole session, with me directing and reviewing. The division of labour was:
+
+- I set the order of work (PRD, then Gherkin features and failing tests, then the domain and application layers, then adapters, then UI), supplied every screen as Figma CSS, and reviewed each result; most screens went through several correction rounds before they matched the spec.
+- I made the decisions recorded in the ADRs and the product calls in this document (404 over 403, simulated prices labelled rather than omitted, no focus rings, confirmation before destructive actions).
+- I owned every account-level action: GitHub, Cloudflare, secrets, API keys, deploys.
+- The AI drafted code, tests and documentation, ran the test suite after each change, and drove the running app in a headless browser to check what it had built. That loop found defects that the unit tests alone would not have: a streamed loading shell turning a scoped 404 into a 200, a `fetch` reference that fails only on Workers, a model spending its whole token budget on reasoning and returning no text, and a Worker secret that had been saved empty.
+- Nothing was merged that the suite did not cover. Where the AI's first version was generic (a second navigation row instead of a submenu, native selects, a back arrow instead of breadcrumbs) it was sent back.
+
+I would use it the same way on a production team: it is fast at the parts with a clear spec and a test, and the human's job is the spec, the test and the review.
+
+## 12. Actual hours
+
+Total: **10 hours**, against the brief's 8 to 12 hour budget.
+
+The commit history runs from 03:31 to 14:04 on 24 December 2026, a span of 10.5 hours with one 1.5 hour gap. The hour before the first commit went on reading the brief, writing the PRD and the feature files. The broad split was about a third on the domain, application layer and tests, a third on the UI across the three portals, and the remaining third on Cloudflare, CI, live debugging and documentation.
+
+## 13. Known limitations and next steps
+
+- Evidence upload depends on the R2 binding; on a deployment without it the upload button is disabled and the routes answer 503 with a clear message, and everything else works.
 - Price history fills in over time; a fresh database has one snapshot per commodity, so trend charts start flat.
 - Focus outlines were removed at the product owner's request; restoring a subtle ring is a one-line change if keyboard accessibility is required.
 - Cache Components are off because OpenNext does not fully support them on Cloudflare yet.
 - No email or push notifications; the bell shows unresolved alerts on sign-in.
+- Investor and investee transaction pages are read-only views of the same data the Prudent page shows, filtered to published reports; they do not yet have their own charts.
+- The AI draft is not streamed; a slow model response shows a spinner for up to twenty seconds.
 - Single-tenant by design: one Prudent, many investors and investees. Multi-tenancy would add a tenant id to the scope, not a new architecture.
