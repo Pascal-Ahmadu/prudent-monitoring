@@ -1,6 +1,8 @@
 import Link from 'next/link';
+import { Suspense } from 'react';
 import { Logo, LogoMark } from '@/components/ui/logo';
 import { logoutAction } from '@/app/(auth)/login/actions';
+import { runRiskCheckAction } from '@/app/(portal)/prudent/actions';
 import { requireSession } from '@/lib/server/session';
 import { getServices } from '@/lib/server/context';
 import type { Role } from '@/lib/domain/types';
@@ -14,7 +16,15 @@ const ROLE_LABEL: Record<Role, string> = { prudent: 'Prudent', investor: 'Invest
 const NAV: Record<Role, NavItem[]> = {
   prudent: [
     { href: '/prudent', label: 'Dashboard', exact: true },
-    { href: '/prudent/transactions', label: 'Transactions' },
+    {
+      href: '/prudent/transactions',
+      label: 'Transactions',
+      children: [
+        { href: '/prudent/transactions', label: 'Transactions' },
+        { href: '/prudent/transactions?view=reports', label: 'Monitoring reports', match: { view: 'reports' } },
+        { href: '/prudent/transactions?view=repayments', label: 'Repayments', match: { view: 'repayments' } },
+      ],
+    },
     { href: '/prudent/alerts', label: 'Alerts' },
     { href: '/prudent/parties', label: 'Parties' },
     { href: '/prudent/audit', label: 'Audit log' },
@@ -62,10 +72,18 @@ export default async function PortalLayout({ children }: LayoutProps<'/'>) {
             <Link href={items[0].href} aria-label="Prudent Monitoring home" className="flex items-center">
               <Logo tone="light" height={48} />
             </Link>
-            <PortalNav items={items} />
+            <Suspense fallback={null}>
+              <PortalNav items={items} />
+            </Suspense>
           </div>
           <div className="flex items-center gap-4">
-            <HeaderActions searchPath={items[0].href} settingsPath="/settings" alertsPath={ALERTS_PATH[session.role]} openAlerts={openAlerts} />
+            <HeaderActions
+              searchPath={items[0].href}
+              settingsPath="/settings"
+              alertsPath={ALERTS_PATH[session.role]}
+              openAlerts={openAlerts}
+              quickAction={session.role === 'prudent' ? { label: 'Run risk check', action: runRiskCheckAction } : undefined}
+            />
             <UserMenu name={name} email={user?.email ?? ''} roleLabel={ROLE_LABEL[session.role]} logout={logoutAction} />
           </div>
         </div>

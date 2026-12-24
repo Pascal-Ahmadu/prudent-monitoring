@@ -99,15 +99,23 @@ export function MobileMenu({
               {items.map((item) => {
                 const active = isActive(item);
                 return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={close}
-                    aria-current={active ? 'page' : undefined}
-                    className={`rounded-md px-3 py-2.5 text-base font-semibold ${active ? 'bg-brand-50 text-brand-700' : 'text-neutral-700 hover:bg-neutral-50'}`}
-                  >
-                    {item.label}
-                  </Link>
+                  <div key={item.href} className="flex flex-col gap-0.5">
+                    <Link
+                      href={item.href}
+                      onClick={close}
+                      aria-current={active ? 'page' : undefined}
+                      className={`rounded-md px-3 py-2.5 text-base font-semibold ${active ? 'bg-brand-50 text-brand-700' : 'text-neutral-700 hover:bg-neutral-50'}`}
+                    >
+                      {item.label}
+                    </Link>
+                    {item.children && active
+                      ? item.children.map((child) => (
+                          <Link key={child.href} href={child.href} onClick={close} className="rounded-md py-2 pl-7 pr-3 text-sm font-medium text-neutral-600 hover:bg-neutral-50 hover:text-neutral-900">
+                            {child.label}
+                          </Link>
+                        ))
+                      : null}
+                  </div>
                 );
               })}
             </nav>

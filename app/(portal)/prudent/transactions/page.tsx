@@ -1,0 +1,307 @@
+import type { Metadata } from 'next';
+import { ArrowDownTrayIcon, PlusIcon } from '@heroicons/react/20/solid';
+import { BanknotesIcon, DocumentTextIcon, TableCellsIcon } from '@heroicons/react/24/outline';
+import type { TransactionView } from '@/lib/app/contract';
+import { ListTableCard, TextWithSupport, type ListColumn, type ListRow } from '@/components/portal/ListTableCard';
+import { Avatar } from '@/components/ui/avatar';
+import { Badge, toneFor } from '@/components/ui/badge';
+import { ButtonLink } from '@/components/ui/button';
+import { Container } from '@/components/ui/container';
+import { EmptyState } from '@/components/ui/empty-state';
+import { Tabs } from '@/components/ui/tabs';
+import { getServices } from '@/lib/server/context';
+import { requireSession } from '@/lib/server/session';
+import { COMMODITY_LABEL, formatDate, formatPercent, formatVolume, titleCase } from '@/lib/utils/format';
+import { formatNaira, formatNairaCompact } from '@/lib/utils/money';
+import { listHref, SearchAndFilters, type ListQuery, type ListView } from './_components/SearchAndFilters';
+
+export const metadata: Metadata = { title: 'Transactions' };
+
+const BASE = '/prudent/transactions';
+const PAGE_SIZE = 10;
+const VIEWS: { view: ListView; label: string }[] = [
+  { view: 'transactions', label: 'Transactions' },
+  { view: 'reports', label: 'Monitoring reports' },
+  { view: 'repayments', label: 'Repayments' },
+];
+
+type Search = Record<string, string | string[] | undefined>;
+const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
+const isoDate = (v: string) => (/^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
+const txnPath = (id: string) => `/prudent/transactions/${id}`;
+
+/** Inclusive day-range check on an ISO date or timestamp. */
+const inRange = (iso: string, from: string, to: string) => {
+  const day = iso.slice(0, 10);
+  return (!from || day >= from) && (!to || day <= to);
+};
+
+/**
+ * Prudent list page per the desktop list spec: page header (title, supporting
+ * text, Download + Add transaction), 38px underline tabs, then a section with
+ * the search-and-filters row and a table card. The three tabs are views of
+ * the same scoped data: transactions, monitoring reports (all statuses, since
+ * the viewer is Prudent) and repayments. Filters, dates, search and page live
+ * in the URL.
+ */
+export default async function TransactionsPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const session = await requireSession('prudent');
+  const sp = await searchParams;
+  const rawView = first(sp.view);
+  const query: ListQuery = {
+    view: VIEWS.some((v) => v.view === rawView) ? (rawView as ListView) : 'transactions',
+    q: first(sp.q).trim(),
+    from: isoDate(first(sp.from)),
+    to: isoDate(first(sp.to)),
+    commodity: first(sp.commodity),
+    alerts: first(sp.alerts) === 'open' ? 'open' : 'all',
+    page: Math.max(1, Number.parseInt(first(sp.page) || '1', 10) || 1),
+  };
+
+  const { app } = await getServices();
+  const views = await app.listTransactions(session);
+
+  // Transaction-level filters apply to every view; the date range applies to each view's own date.
+  const q = query.q.toLowerCase();
+  const matchesTransaction = (v: TransactionView) => {
+    if (query.commodity && v.transaction.commodity !== query.commodity) return false;
+    if (query.alerts === 'open' && !v.alerts.some((a) => a.status !== 'resolved')) return false;
+    if (q && !`${v.investee.name} ${v.investor.name} ${v.transaction.sector} ${v.transaction.commodity}`.toLowerCase().includes(q)) return false;
+    return true;
+  };
+  const scoped = views.filter(matchesTransaction);
+
+  const built = buildView(query, scoped);
+  const pageCount = Math.max(1, Math.ceil(built.rows.length / PAGE_SIZE));
+  const page = Math.min(query.page, pageCount);
+  const rows = built.rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  const counts: Record<ListView, number> = {
+    transactions: views.length,
+    reports: views.reduce((s, v) => s + v.reports.length, 0),
+    repayments: views.reduce((s, v) => s + v.repayments.length, 0),
+  };
+
+  return (
+    <>
+      {/* Header section: page header + tabs, 24px apart */}
+      <Container>
+        <div className="flex flex-col gap-6">
+          <div className="flex flex-wrap items-start justify-between gap-5">
+            <div className="flex flex-col gap-1">
+              <h1 className="text-2xl font-semibold leading-8 text-neutral-900 sm:text-[30px] sm:leading-[38px]">Transactions</h1>
+              <p className="text-base text-neutral-600">Every monitored transaction, with its monitoring reports and repayments.</p>
+            </div>
+            <div className="flex items-center gap-3">
+              <ButtonLink href="/prudent/export" variant="secondary" size="md">
+                <ArrowDownTrayIcon className="h-5 w-5 text-neutral-700" aria-hidden />
+                Download
+              </ButtonLink>
+              <ButtonLink href="/prudent/transactions/new" size="md">
+                <PlusIcon className="h-5 w-5" aria-hidden />
+                Add transaction
+              </ButtonLink>
+            </div>
+          </div>
+          <Tabs
+            label="Transaction views"
+            items={VIEWS.map((v) => ({
+              href: listHref(BASE, { ...query, view: v.view, page: 1 }),
+              label: v.label,
+              active: query.view === v.view,
+              count: counts[v.view],
+            }))}
+          />
+        </div>
+      </Container>
+
+      {/* Section: search and filters + table card, 24px apart */}
+      <Container>
+        <div className="flex flex-col gap-6">
+          <SearchAndFilters query={query} basePath={BASE} searchPlaceholder={built.searchPlaceholder} />
+          <ListTableCard
+            title={built.title}
+            columns={built.columns}
+            rows={rows}
+            empty={built.empty}
+            page={page}
+            pageCount={pageCount}
+            total={built.rows.length}
+            totalLabel={built.noun}
+            hrefForPage={(p) => listHref(BASE, { ...query, page: p })}
+            menuHref="/prudent/export"
+          />
+        </div>
+      </Container>
+    </>
+  );
+}
+
+interface BuiltView {
+  title: string;
+  noun: string;
+  searchPlaceholder: string;
+  columns: ListColumn[];
+  rows: ListRow[];
+  empty: React.ReactNode;
+}
+
+function buildView(query: ListQuery, scoped: TransactionView[]): BuiltView {
+  const hasFilters = query.q || query.from || query.to || query.commodity || query.alerts === 'open';
+  const emptyFor = (icon: React.ComponentType<React.SVGProps<SVGSVGElement>>, title: string, description: string) => (
+    <EmptyState icon={icon} title={hasFilters ? `No ${title.toLowerCase()} match these filters` : `No ${title.toLowerCase()} yet`} description={hasFilters ? 'Clear a filter or widen the date range.' : description} />
+  );
+
+  if (query.view === 'reports') {
+    const rows: ListRow[] = scoped
+      .flatMap((v) => v.reports.map((r) => ({ v, r })))
+      .filter(({ r }) => inRange(r.createdAt, query.from, query.to))
+      .sort((a, b) => (a.r.createdAt < b.r.createdAt ? 1 : -1))
+      .map(({ v, r }) => ({
+        id: r.id,
+        name: r.title,
+        href: txnPath(v.transaction.id),
+        cells: [
+          <TextWithSupport key="t" text={r.title} support={v.investee.name} href={txnPath(v.transaction.id)} />,
+          <Badge key="s" tone={toneFor.reportStatus[r.status]}>
+            {titleCase(r.status)}
+          </Badge>,
+          <span key="v" className="text-neutral-600">
+            v{r.version}
+          </span>,
+          <TextWithSupport
+            key="vol"
+            text={formatVolume(r.verifiedActualVolume, v.transaction.volumeUnit)}
+            support={r.verifiedActualVolume === null ? 'Not recorded' : `of ${formatVolume(v.transaction.expectedVolume, v.transaction.volumeUnit)} planned`}
+          />,
+          <TextWithSupport key="c" text={formatDate(r.createdAt)} support={r.verifiedAt ? `Verified ${formatDate(r.verifiedAt)}` : 'Not verified'} />,
+          <span key="p" className={`whitespace-nowrap ${r.publishedAt ? 'text-neutral-900' : 'text-neutral-500'}`}>
+            {r.publishedAt ? formatDate(r.publishedAt) : 'Not published'}
+          </span>,
+        ],
+      }));
+    return {
+      title: 'Monitoring reports',
+      noun: 'report',
+      searchPlaceholder: 'Search by investee or investor',
+      columns: [
+        { key: 'report', header: 'Report', sortable: true, className: 'w-[436px]' },
+        { key: 'status', header: 'Status' },
+        { key: 'version', header: 'Version' },
+        { key: 'volume', header: 'Verified volume' },
+        { key: 'created', header: 'Created' },
+        { key: 'published', header: 'Published' },
+      ],
+      rows,
+      empty: emptyFor(DocumentTextIcon, 'Monitoring reports', 'Draft a report from a transaction page; it appears here with its status.'),
+    };
+  }
+
+  if (query.view === 'repayments') {
+    const rows: ListRow[] = scoped
+      .flatMap((v) => {
+        const sorted = [...v.repayments].sort((a, b) => (a.paidAt < b.paidAt ? -1 : 1));
+        let balance = v.transaction.capitalDeployedKobo;
+        return sorted.map((r) => {
+          balance -= r.amountKobo;
+          return { v, r, after: balance };
+        });
+      })
+      .filter(({ r }) => inRange(r.paidAt, query.from, query.to))
+      .sort((a, b) => (a.r.paidAt < b.r.paidAt ? 1 : -1))
+      .map(({ v, r, after }) => ({
+        id: r.id,
+        name: `${v.investee.name} repayment on ${formatDate(r.paidAt)}`,
+        href: txnPath(v.transaction.id),
+        cells: [
+          <span key="i" className="flex items-center gap-3">
+            <Avatar name={v.investee.name} />
+            <TextWithSupport text={v.investee.name} support={v.investor.name} href={txnPath(v.transaction.id)} />
+          </span>,
+          <span key="d" className="text-neutral-600">
+            {formatDate(r.paidAt)}
+          </span>,
+          <span key="a" className="font-medium tabular-nums text-neutral-900">
+            {formatNaira(r.amountKobo)}
+          </span>,
+          <TextWithSupport key="o" text={<span className="tabular-nums">{formatNaira(Math.max(0, after))}</span>} support={`of ${formatNairaCompact(v.transaction.capitalDeployedKobo)} deployed`} />,
+          <span key="c" className="text-neutral-600">
+            {COMMODITY_LABEL[v.transaction.commodity] ?? v.transaction.commodity}
+          </span>,
+        ],
+      }));
+    return {
+      title: 'Repayments',
+      noun: 'repayment',
+      searchPlaceholder: 'Search by investee or investor',
+      columns: [
+        { key: 'investee', header: 'Investee', sortable: true, className: 'w-[436px]' },
+        { key: 'date', header: 'Paid on' },
+        { key: 'amount', header: 'Amount', align: 'right' },
+        { key: 'after', header: 'Outstanding after', align: 'right' },
+        { key: 'commodity', header: 'Commodity' },
+      ],
+      rows,
+      empty: emptyFor(BanknotesIcon, 'Repayments', 'Outstanding exposure equals capital deployed until a repayment is recorded.'),
+    };
+  }
+
+  const rows: ListRow[] = scoped
+    .filter((v) => inRange(v.transaction.startDate, query.from, query.to))
+    .map((v) => {
+      const open = v.alerts.filter((a) => a.status !== 'resolved');
+      const dev = v.metrics.procurementDeviation;
+      const short = dev !== null && dev > v.transaction.deviationThreshold;
+      return {
+        id: v.transaction.id,
+        name: v.investee.name,
+        href: txnPath(v.transaction.id),
+        cells: [
+          <span key="i" className="flex items-center gap-3">
+            <Avatar name={v.investee.name} />
+            <TextWithSupport text={v.investee.name} support={v.investee.sector} href={txnPath(v.transaction.id)} />
+          </span>,
+          <TextWithSupport key="inv" text={v.investor.name} support={`${formatDate(v.transaction.startDate)} – ${formatDate(v.transaction.endDate)}`} />,
+          <span key="c" className="text-neutral-600">
+            {COMMODITY_LABEL[v.transaction.commodity] ?? v.transaction.commodity}
+          </span>,
+          <TextWithSupport key="cap" text={<span className="tabular-nums">{formatNairaCompact(v.metrics.outstandingPrincipalKobo)}</span>} support={`of ${formatNairaCompact(v.transaction.capitalDeployedKobo)} deployed`} />,
+          <TextWithSupport
+            key="p"
+            text={formatVolume(v.metrics.verifiedActualVolume, v.transaction.volumeUnit)}
+            support={
+              dev === null ? (
+                'Not yet verified'
+              ) : (
+                <Badge tone={short ? 'error' : 'success'}>{short ? `${formatPercent(dev)} short` : 'On target'}</Badge>
+              )
+            }
+          />,
+          open.length > 0 ? (
+            <Badge key="al" tone={open.some((a) => a.severity === 'high') ? 'error' : 'warning'} className="whitespace-nowrap">
+              {open.length} open
+            </Badge>
+          ) : (
+            <Badge key="al" tone="success">
+              Clear
+            </Badge>
+          ),
+        ],
+      };
+    });
+  return {
+    title: 'Transactions',
+    noun: 'transaction',
+    searchPlaceholder: 'Search by investee, investor or sector',
+    columns: [
+      { key: 'investee', header: 'Investee', sortable: true, className: 'w-[436px]' },
+      { key: 'investor', header: 'Investor' },
+      { key: 'commodity', header: 'Commodity' },
+      { key: 'outstanding', header: 'Outstanding' },
+      { key: 'procurement', header: 'Procurement' },
+      { key: 'alerts', header: 'Alerts' },
+    ],
+    rows,
+    empty: emptyFor(TableCellsIcon, 'Transactions', 'Add a transaction to start monitoring it.'),
+  };
+}
