@@ -108,7 +108,7 @@ export function PortfolioDashboard({ firstName, subtitle, views, snapshots, fxRa
     const dev = v.metrics.procurementDeviation;
     const short = dev !== null && dev > v.transaction.deviationThreshold;
     const party = counterparty === 'investee' ? v.investee : v.investor;
-    const support = counterparty === 'investee' ? v.investee.sector : `${formatDate(v.transaction.startDate)} – ${formatDate(v.transaction.endDate)}`;
+    const support = counterparty === 'investee' ? v.investee.sector : `${formatDate(v.transaction.startDate)} to ${formatDate(v.transaction.endDate)}`;
     const latestReport = v.reports.filter((r) => r.status === 'published').sort((a, b) => ((a.publishedAt ?? '') < (b.publishedAt ?? '') ? 1 : -1))[0];
     return {
       id: v.transaction.id,
@@ -244,7 +244,7 @@ export function PortfolioDashboard({ firstName, subtitle, views, snapshots, fxRa
                 .map((p) => ({
                   key: p.commodity,
                   label: `${COMMODITY_LABEL[p.commodity] ?? p.commodity}${p.isSimulated ? ' (simulated)' : ''}`,
-                  value: p.latestKobo === null ? '—' : formatNairaCompact(p.latestKobo),
+                  value: p.latestKobo === null ? 'No quote' : formatNairaCompact(p.latestKobo),
                   change: p.change,
                   changeLabel: 'vs previous quote',
                 }))}

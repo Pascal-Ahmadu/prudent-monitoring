@@ -144,7 +144,7 @@ export function SearchAndFilters({ query, basePath, searchPlaceholder }: { query
 }
 
 function rangeLabel(from: string, to: string): string {
-  if (from && to) return `${formatDate(from)} – ${formatDate(to)}`;
+  if (from && to) return `${formatDate(from)} to ${formatDate(to)}`;
   if (from) return `From ${formatDate(from)}`;
   return `Until ${formatDate(to)}`;
 }

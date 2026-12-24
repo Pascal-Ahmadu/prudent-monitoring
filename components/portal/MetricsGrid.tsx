@@ -22,7 +22,7 @@ export function MetricsGrid({ view }: { view: TransactionView }) {
       />
       <Stat
         label="Procurement deviation"
-        value={m.procurementDeviation === null ? '—' : formatPercent(m.procurementDeviation)}
+        value={m.procurementDeviation === null ? 'Not available' : formatPercent(m.procurementDeviation)}
         hint={`Alert threshold ${formatPercent(t.deviationThreshold, 0)}`}
         tone={shortfall ? 'bad' : 'default'}
       />
@@ -33,13 +33,13 @@ export function MetricsGrid({ view }: { view: TransactionView }) {
       />
       <Stat
         label="Price exposure"
-        value={m.priceExposure === null ? '—' : formatPercent(m.priceExposure)}
+        value={m.priceExposure === null ? 'Not available' : formatPercent(m.priceExposure)}
         hint="Market vs projected selling price"
         tone={exposureTone}
       />
       <Stat
         label="Market value of verified stock"
-        value={m.marketValueOfStockKobo === null ? '—' : formatNairaCompact(m.marketValueOfStockKobo)}
+        value={m.marketValueOfStockKobo === null ? 'Not available' : formatNairaCompact(m.marketValueOfStockKobo)}
         hint={m.marketValueOfStockKobo === null ? 'Needs a verified volume and a market price' : formatNaira(m.marketValueOfStockKobo)}
       />
     </dl>

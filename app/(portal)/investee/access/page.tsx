@@ -1,21 +1,17 @@
 import type { Metadata } from 'next';
-import { CheckCircleIcon, EyeSlashIcon, UserGroupIcon } from '@heroicons/react/24/outline';
+import { UserGroupIcon } from '@heroicons/react/24/outline';
 import { ListTableCard, TextWithSupport, type ListColumn, type ListRow } from '@/components/portal/ListTableCard';
 import { applySort } from '@/components/portal/sort';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Container } from '@/components/ui/container';
 import { EmptyState } from '@/components/ui/empty-state';
-import { FormSection } from '@/components/ui/form-card';
 import { getServices } from '@/lib/server/context';
 import { requireSession } from '@/lib/server/session';
 import { COMMODITY_LABEL, formatDate } from '@/lib/utils/format';
 import { formatNairaCompact } from '@/lib/utils/money';
 
 export const metadata: Metadata = { title: 'Access' };
-
-const CAN_SEE = ['Published monitoring reports and their evidence', 'Capital deployed, repayments and outstanding exposure', 'Procurement metrics once Prudent verifies them', 'Risk alerts and Prudent’s recommendations'];
-const CANNOT_SEE = ['Draft or unverified reports', 'Transactions financed by other investors', 'Your users or sign-in details'];
 
 /**
  * Investee access page: which investors can see which of this investee's
@@ -51,7 +47,7 @@ export default async function InvesteeAccess({ searchParams }: { searchParams: P
         <Avatar name={v.investor.name} />
         <TextWithSupport text={v.investor.name} support="Investor" />
       </span>,
-      <TextWithSupport key="t" text={COMMODITY_LABEL[v.transaction.commodity] ?? v.transaction.commodity} support={`${formatDate(v.transaction.startDate)} – ${formatDate(v.transaction.endDate)}`} />,
+      <TextWithSupport key="t" text={COMMODITY_LABEL[v.transaction.commodity] ?? v.transaction.commodity} support={`${formatDate(v.transaction.startDate)} to ${formatDate(v.transaction.endDate)}`} />,
       <span key="d" className="tabular-nums text-neutral-600">
         {formatNairaCompact(v.transaction.capitalDeployedKobo)}
       </span>,
@@ -88,30 +84,6 @@ export default async function InvesteeAccess({ searchParams }: { searchParams: P
         />
       </Container>
 
-      <Container>
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          <FormSection title="What investors can see" description="Shared automatically from the monitoring record.">
-            <ul className="flex flex-col gap-3 rounded-xl bg-white p-6 shadow-sm ring-1 ring-neutral-200/60">
-              {CAN_SEE.map((t) => (
-                <li key={t} className="flex items-start gap-3 text-sm text-neutral-700">
-                  <CheckCircleIcon className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden />
-                  {t}
-                </li>
-              ))}
-            </ul>
-          </FormSection>
-          <FormSection title="What stays private" description="Never shown to investors or other investees.">
-            <ul className="flex flex-col gap-3 rounded-xl bg-white p-6 shadow-sm ring-1 ring-neutral-200/60">
-              {CANNOT_SEE.map((t) => (
-                <li key={t} className="flex items-start gap-3 text-sm text-neutral-700">
-                  <EyeSlashIcon className="mt-0.5 h-5 w-5 shrink-0 text-neutral-400" aria-hidden />
-                  {t}
-                </li>
-              ))}
-            </ul>
-          </FormSection>
-        </div>
-      </Container>
     </>
   );
 }

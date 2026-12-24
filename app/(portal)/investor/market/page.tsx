@@ -84,7 +84,7 @@ export default async function InvestorMarket() {
         <div className={rowClass}>
           <CardShell title="Exchange rate" description="USD/NGN used to convert every quote." className={narrowClass}>
             <div className="flex flex-1 flex-col justify-center gap-3 px-5 py-4">
-              <p className="text-[30px] font-semibold leading-[38px] text-neutral-900">{fxLatest ? `₦${fxLatest.rate.toLocaleString('en-US', { maximumFractionDigits: 0 })}` : '—'}</p>
+              <p className="text-[30px] font-semibold leading-[38px] text-neutral-900">{fxLatest ? `₦${fxLatest.rate.toLocaleString('en-US', { maximumFractionDigits: 0 })}` : 'Not available'}</p>
               <p className="text-sm text-neutral-600">per US dollar</p>
               {fxLatest && fxPrev ? (
                 <p className={`text-sm font-medium ${fxLatest.rate >= fxPrev ? 'text-red-600' : 'text-emerald-600'}`}>
@@ -94,9 +94,9 @@ export default async function InvestorMarket() {
               ) : null}
               <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs text-neutral-600">
                 <dt>Source</dt>
-                <dd className="text-neutral-900">{fxLatest?.source ?? '—'}</dd>
+                <dd className="text-neutral-900">{fxLatest?.source ?? 'Not available'}</dd>
                 <dt>Updated</dt>
-                <dd className="text-neutral-900">{fxLatest ? formatDateTime(fxLatest.fetchedAt) : '—'}</dd>
+                <dd className="text-neutral-900">{fxLatest ? formatDateTime(fxLatest.fetchedAt) : 'Not available'}</dd>
               </dl>
             </div>
           </CardShell>
@@ -109,7 +109,7 @@ export default async function InvestorMarket() {
               stats={latest.map((p) => ({
                 key: p.commodity,
                 label: `${COMMODITY_LABEL[p.commodity] ?? p.commodity}${p.isSimulated ? ' (simulated)' : ''}`,
-                value: p.latestKobo === null ? '—' : formatNairaCompact(p.latestKobo),
+                value: p.latestKobo === null ? 'Not available' : formatNairaCompact(p.latestKobo),
                 change: p.change,
                 changeLabel: 'vs previous quote',
               }))}
@@ -160,8 +160,8 @@ export default async function InvestorMarket() {
               labels={perTxn.map((t) => t.label)}
               format="naira-thousands"
               stats={[
-                { key: 'market', label: 'Market price', value: perTxn.length ? formatNaira(Math.round((perTxn.reduce((s, t) => s + (t.marketK ?? 0), 0) / Math.max(1, perTxn.filter((t) => t.marketK !== null).length)) * 1000 * 100)) : '—', change: null },
-                { key: 'projected', label: 'Projected price', value: perTxn.length ? formatNaira(Math.round((perTxn.reduce((s, t) => s + t.projectedK, 0) / perTxn.length) * 1000 * 100)) : '—', change: null },
+                { key: 'market', label: 'Market price', value: perTxn.length ? formatNaira(Math.round((perTxn.reduce((s, t) => s + (t.marketK ?? 0), 0) / Math.max(1, perTxn.filter((t) => t.marketK !== null).length)) * 1000 * 100)) : 'Not available', change: null },
+                { key: 'projected', label: 'Projected price', value: perTxn.length ? formatNaira(Math.round((perTxn.reduce((s, t) => s + t.projectedK, 0) / perTxn.length) * 1000 * 100)) : 'Not available', change: null },
               ]}
               series={[
                 { key: 'market', label: 'Market price', color: CHART_COLORS[0], values: perTxn.map((t) => t.marketK) },
@@ -183,7 +183,7 @@ export default async function InvestorMarket() {
               description="Last stored rate each month."
               labels={monthLabels}
               format="count"
-              stats={[{ key: 'fx', label: 'Naira per USD', value: fxLatest ? fxLatest.rate.toLocaleString('en-US', { maximumFractionDigits: 0 }) : '—', change: fxLatest && fxPrev ? (fxLatest.rate - fxPrev) / fxPrev : null, changeLabel: 'vs previous quote' }]}
+              stats={[{ key: 'fx', label: 'Naira per USD', value: fxLatest ? fxLatest.rate.toLocaleString('en-US', { maximumFractionDigits: 0 }) : 'Not available', change: fxLatest && fxPrev ? (fxLatest.rate - fxPrev) / fxPrev : null, changeLabel: 'vs previous quote' }]}
               series={[{ key: 'fx', label: 'Naira per USD', color: CHART_COLORS[1], values: fxMonthly }]}
             />
           </div>

@@ -195,7 +195,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
             <span className="font-medium text-neutral-900">{label}</span>
             <Badge tone={ACTION_TONE[e.action] ?? 'neutral'}>{e.entityType}</Badge>
           </span>
-          <span className="text-neutral-600">{describe(e) || '—'}</span>
+          <span className="text-neutral-600">{describe(e) || 'No further details'}</span>
         </span>,
         v ? (
           <span key="t" className="flex items-center gap-3">
@@ -204,7 +204,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
           </span>
         ) : (
           <span key="t" className="text-neutral-500">
-            —
+            Not linked to a transaction
           </span>
         ),
         <TextWithSupport key="u" text={actor.name} support={actor.detail} />,
@@ -216,7 +216,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
   });
 
   const chips: { label: string; href: string }[] = [];
-  if (query.from || query.to) chips.push({ label: [query.from, query.to].filter(Boolean).join(' – '), href: href({ from: '', to: '', page: 1 }, query) });
+  if (query.from || query.to) chips.push({ label: [query.from, query.to].filter(Boolean).join(' to '), href: href({ from: '', to: '', page: 1 }, query) });
   if (query.q) chips.push({ label: `“${query.q}”`, href: href({ q: '', page: 1 }, query) });
   const hasFilters = chips.length > 0 || query.tab;
   const carried: Record<string, string> = {};

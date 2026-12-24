@@ -68,7 +68,7 @@ export function DateRangeButton({
   const inRange = (iso: string) => Boolean(start && previewEnd && iso > start && iso < previewEnd);
 
   const label = from || to ? rangeLabel(from, to) : placeholder;
-  const pending = start && !end ? `${formatLabel(start)} – …` : start && end ? rangeLabel(start, end) : 'No dates chosen';
+  const pending = start && !end ? `${formatLabel(start)} to ...` : start && end ? rangeLabel(start, end) : 'No dates chosen';
 
   const submit = (clear = false) => {
     if (clear) {
@@ -142,7 +142,7 @@ export function DateRangeButton({
 }
 
 function rangeLabel(from: string, to: string): string {
-  if (from && to) return `${formatLabel(from)} – ${formatLabel(to)}`;
+  if (from && to) return `${formatLabel(from)} to ${formatLabel(to)}`;
   if (from) return `From ${formatLabel(from)}`;
   return `Until ${formatLabel(to)}`;
 }

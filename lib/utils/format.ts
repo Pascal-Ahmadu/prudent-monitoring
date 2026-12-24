@@ -14,33 +14,33 @@ const numberFmt = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
 
 /** ISO date or timestamp → "23 Dec 2026". */
 export function formatDate(iso: string | null | undefined): string {
-  if (!iso) return '—';
+  if (!iso) return 'Not set';
   const d = new Date(iso.length === 10 ? `${iso}T00:00:00Z` : iso);
   return Number.isNaN(d.getTime()) ? iso : dateFmt.format(d);
 }
 
 /** ISO timestamp → "23 Dec 2026, 12:00 UTC". */
 export function formatDateTime(iso: string | null | undefined): string {
-  if (!iso) return '—';
+  if (!iso) return 'Not set';
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? iso : dateTimeFmt.format(d);
 }
 
 /** Fraction → "20%" or "-4.3%". */
 export function formatPercent(fraction: number | null | undefined, digits = 1): string {
-  if (fraction === null || fraction === undefined) return '—';
+  if (fraction === null || fraction === undefined) return 'Not available';
   const pct = fraction * 100;
   const rounded = Number(pct.toFixed(digits));
   return `${rounded}%`;
 }
 
 export function formatVolume(volume: number | null | undefined, unit: string): string {
-  if (volume === null || volume === undefined) return '—';
+  if (volume === null || volume === undefined) return 'Not available';
   return `${numberFmt.format(volume)} ${unit}`;
 }
 
 export function formatNumber(n: number | null | undefined): string {
-  return n === null || n === undefined ? '—' : numberFmt.format(n);
+  return n === null || n === undefined ? 'Not available' : numberFmt.format(n);
 }
 
 /** Hours between two ISO timestamps, rounded. */

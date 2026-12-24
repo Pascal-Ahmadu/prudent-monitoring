@@ -59,7 +59,7 @@ export class YahooFuturesProvider implements PriceProvider {
       pricePerUnit: round2(centsPerBushelToUsdPerMt(meta.regularMarketPrice, SOYBEAN_BUSHEL_KG)),
       currency: 'USD',
       unit: 'MT',
-      source: `${this.name} ${symbol}${meta.shortName ? ` — ${meta.shortName}` : ''}`,
+      source: `${this.name} ${symbol}${meta.shortName ? `: ${meta.shortName}` : ''}`,
       fetchedAt: new Date(meta.regularMarketTime * 1000).toISOString(),
       isSimulated: false,
     };

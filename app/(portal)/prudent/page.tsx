@@ -245,7 +245,7 @@ export default async function PrudentDashboard({ searchParams }: { searchParams:
               stats={latest.map((p) => ({
                 key: p.commodity,
                 label: `${COMMODITY_LABEL[p.commodity] ?? p.commodity}${p.isSimulated ? ' (simulated)' : ''}`,
-                value: p.latestKobo === null ? '—' : formatNairaCompact(p.latestKobo),
+                value: p.latestKobo === null ? 'No quote' : formatNairaCompact(p.latestKobo),
                 change: p.change,
                 changeLabel: 'vs previous quote',
               }))}

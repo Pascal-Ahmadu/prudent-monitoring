@@ -303,7 +303,7 @@ function buildView(query: ListQuery, scoped: TransactionView[]): BuiltView {
             <Avatar name={v.investee.name} />
             <TextWithSupport text={v.investee.name} support={v.investee.sector} href={txnPath(v.transaction.id)} />
           </span>,
-          <TextWithSupport key="inv" text={v.investor.name} support={`${formatDate(v.transaction.startDate)} – ${formatDate(v.transaction.endDate)}`} />,
+          <TextWithSupport key="inv" text={v.investor.name} support={`${formatDate(v.transaction.startDate)} to ${formatDate(v.transaction.endDate)}`} />,
           <span key="c" className="text-neutral-600">
             {COMMODITY_LABEL[v.transaction.commodity] ?? v.transaction.commodity}
           </span>,

@@ -66,7 +66,7 @@ export interface DateFieldProps {
  * Custom date field (no native picker): a 44px trigger styled like the input
  * spec with a leading calendar icon, opening a calendar popover (white, 8px
  * radius, neutral-200 border, shadow-lg) with a month header and chevrons,
- * Mo–Su weekday row, a 6×7 day grid (today ringed, the chosen day filled in
+ * Mo-Su weekday row, a 6×7 day grid (today ringed, the chosen day filled in
  * brand-600) and Clear / Today links. The value is submitted as YYYY-MM-DD
  * through a hidden input. Keyboard: arrows move a day/week, PageUp/PageDown a
  * month, Enter picks, Escape closes.
@@ -234,7 +234,7 @@ export function DateField({
 
 /**
  * The calendar body shared by the single-date and date-range pickers: month
- * header with chevrons, Mo–Su row and a 6×7 grid. Days render as 36px
+ * header with chevrons, Mo-Su row and a 6×7 grid. Days render as 36px
  * circles: chosen days filled brand-600, days inside a range tinted brand-50,
  * today in brand-700, the keyboard cursor ringed.
  */

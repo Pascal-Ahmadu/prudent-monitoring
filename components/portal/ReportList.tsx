@@ -86,7 +86,7 @@ export function ReportList({
                 {events.map((ev) => (
                   <li key={ev.id}>
                     <span className="font-medium text-neutral-700">{titleCase(ev.type)}</span> {formatDateTime(ev.at)}
-                    {ev.note ? ` — ${ev.note}` : ''}
+                    {ev.note ? `: ${ev.note}` : ''}
                   </li>
                 ))}
               </ol>

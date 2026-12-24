@@ -123,7 +123,7 @@ export async function AlertsListPage({
         </span>,
         <span key="t" className="flex items-center gap-3">
           <Avatar name={label} size={32} />
-          <TextWithSupport text={label} support={v ? `${formatDate(v.transaction.startDate)} – ${formatDate(v.transaction.endDate)}` : ''} href={transactionHref?.(a.transactionId)} />
+          <TextWithSupport text={label} support={v ? `${formatDate(v.transaction.startDate)} to ${formatDate(v.transaction.endDate)}` : ''} href={transactionHref?.(a.transactionId)} />
         </span>,
         <span key="s" className="flex min-w-[120px] max-w-[220px] flex-col gap-1">
           <Badge tone={toneFor.alertStatus[a.status]} className="self-start">
