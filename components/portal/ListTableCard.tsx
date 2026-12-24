@@ -51,8 +51,8 @@ export function ListTableCard({
   page: number;
   pageCount: number;
   total: number;
-  /** Singular noun for the footer count, e.g. "transaction". */
-  totalLabel: string;
+  /** Singular noun for the footer count, e.g. "transaction", or [singular, plural] for irregular ones. */
+  totalLabel: string | [string, string];
   hrefForPage: (page: number) => string;
   /** Where the card's more-vertical button goes. */
   menuHref?: string;
@@ -141,8 +141,7 @@ export function ListTableCard({
           Page {page} of {Math.max(1, pageCount)}
           <span className="text-neutral-500">
             {' '}
-            · {total} {totalLabel}
-            {total === 1 ? '' : 's'}
+            · {total} {Array.isArray(totalLabel) ? (total === 1 ? totalLabel[0] : totalLabel[1]) : `${totalLabel}${total === 1 ? '' : 's'}`}
           </span>
         </span>
         <PageLink href={hrefForPage(page + 1)} disabled={page >= pageCount}>

@@ -26,7 +26,14 @@ const NAV: Record<Role, NavItem[]> = {
       ],
     },
     { href: '/prudent/alerts', label: 'Alerts' },
-    { href: '/prudent/parties', label: 'Parties' },
+    {
+      href: '/prudent/parties',
+      label: 'Parties',
+      children: [
+        { href: '/prudent/parties/investees', label: 'Investees' },
+        { href: '/prudent/parties/investors', label: 'Investors' },
+      ],
+    },
     { href: '/prudent/audit', label: 'Audit log' },
   ],
   investor: [

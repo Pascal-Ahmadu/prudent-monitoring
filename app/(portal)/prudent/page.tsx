@@ -159,7 +159,7 @@ export default async function PrudentDashboard({ searchParams }: { searchParams:
             value={String(investees.length)}
             change={cumulativeChange('investee.created', investees.length)}
             changeLabel="vs last month"
-            href="/prudent/parties"
+            href="/prudent/parties/investees"
             hrefLabel="View investees"
           />
           <KpiCard
@@ -187,7 +187,7 @@ export default async function PrudentDashboard({ searchParams }: { searchParams:
             value={String(investors.length)}
             change={cumulativeChange('investor.created', investors.length)}
             changeLabel="vs last month"
-            href="/prudent/parties"
+            href="/prudent/parties/investors"
             hrefLabel="View investors"
           />
         </div>
