@@ -75,7 +75,7 @@ export default async function PortalLayout({ children }: LayoutProps<'/'>) {
       <header className="sticky top-0 z-30 bg-brand-700 text-white">
         {/* Desktop bar */}
         <div className="mx-auto hidden h-[108px] w-full max-w-[1280px] items-center justify-between gap-4 px-8 lg:flex">
-          <div className="flex h-full items-stretch gap-4">
+          <div className="flex h-full min-w-0 items-stretch gap-4">
             <Link href={items[0].href} aria-label="Prudent Monitoring home" className="flex items-center">
               <Logo tone="light" height={48} />
             </Link>
@@ -83,7 +83,7 @@ export default async function PortalLayout({ children }: LayoutProps<'/'>) {
               <PortalNav items={items} />
             </Suspense>
           </div>
-          <div className="flex items-center gap-4">
+          <div className="flex shrink-0 items-center gap-4">
             <HeaderActions
               searchPath={items[0].href}
               settingsPath="/settings"

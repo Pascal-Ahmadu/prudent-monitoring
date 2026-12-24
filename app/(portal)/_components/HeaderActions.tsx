@@ -40,12 +40,12 @@ export function HeaderActions({
   const btn = 'relative grid h-10 w-10 place-items-center rounded-md p-2.5 text-brand-300 transition-colors hover:bg-brand-600 hover:text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/30';
 
   return (
-    <div className="flex items-center gap-4">
+    <div className="flex shrink-0 items-center gap-4">
       {quickAction ? (
         <form action={quickAction.action}>
           <button
             type="submit"
-            className="inline-flex h-10 min-w-[151px] items-center justify-center gap-2 rounded-lg border border-brand-50 bg-brand-50 px-4 text-sm font-semibold text-brand-700 shadow-xs transition-colors hover:bg-brand-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/30"
+            className="inline-flex h-10 min-w-[151px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-brand-50 bg-brand-50 px-4 text-sm font-semibold text-brand-700 shadow-xs transition-colors hover:bg-brand-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/30"
           >
             <BoltIcon className="h-5 w-5" aria-hidden />
             {quickAction.label}
@@ -62,7 +62,7 @@ export function HeaderActions({
               name="q"
               placeholder="Search transactions"
               aria-label="Search transactions"
-              className="h-10 w-56 rounded-md border border-brand-500 bg-white pl-10 pr-9 text-sm text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:ring-4 focus:ring-white/30 sm:w-72"
+              className="h-10 w-56 rounded-md border border-brand-500 bg-white pl-10 pr-9 text-sm text-neutral-900 placeholder:text-neutral-500 focus:outline-none focus:ring-4 focus:ring-white/30"
               onKeyDown={(e) => {
                 if (e.key === 'Escape') setSearching(false);
               }}
