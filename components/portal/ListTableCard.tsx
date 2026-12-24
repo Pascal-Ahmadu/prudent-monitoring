@@ -43,6 +43,7 @@ export function ListTableCard({
   totalLabel,
   hrefForPage,
   menuHref,
+  rowMenu = true,
 }: {
   title: string;
   columns: ListColumn[];
@@ -56,6 +57,8 @@ export function ListTableCard({
   hrefForPage: (page: number) => string;
   /** Where the card's more-vertical button goes. */
   menuHref?: string;
+  /** Trailing per-row overflow link; off when rows carry their own controls. */
+  rowMenu?: boolean;
 }) {
   const alignClass = (c: ListColumn) => (c.align === 'right' ? 'text-right' : 'text-left');
 
@@ -91,15 +94,17 @@ export function ListTableCard({
                   </span>
                 </th>
               ))}
-              <th scope="col" className="w-[72px] px-6 py-3">
-                <span className="sr-only">Actions</span>
-              </th>
+              {rowMenu ? (
+                <th scope="col" className="w-[72px] px-6 py-3">
+                  <span className="sr-only">Actions</span>
+                </th>
+              ) : null}
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td colSpan={columns.length + 1} className="px-6 py-4">
+                <td colSpan={columns.length + (rowMenu ? 1 : 0)} className="px-6 py-4">
                   {empty}
                 </td>
               </tr>
@@ -121,11 +126,13 @@ export function ListTableCard({
                       </td>
                     );
                   })}
-                  <td className="px-6 py-4 text-right">
-                    <Link href={r.href} aria-label={`Open ${r.name}`} className="inline-grid h-8 w-8 place-items-center rounded-md text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700">
-                      <EllipsisVerticalIcon className="h-5 w-5" aria-hidden />
-                    </Link>
-                  </td>
+                  {rowMenu ? (
+                    <td className="px-6 py-4 text-right">
+                      <Link href={r.href} aria-label={`Open ${r.name}`} className="inline-grid h-8 w-8 place-items-center rounded-md text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700">
+                        <EllipsisVerticalIcon className="h-5 w-5" aria-hidden />
+                      </Link>
+                    </td>
+                  ) : null}
                 </tr>
               ))
             )}

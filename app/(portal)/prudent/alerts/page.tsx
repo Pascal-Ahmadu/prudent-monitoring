@@ -101,7 +101,6 @@ export default async function AlertsPage({ searchParams }: { searchParams: Promi
   const columns: ListColumn[] = [
     { key: 'alert', header: 'Alert', sortable: true },
     { key: 'transaction', header: 'Transaction' },
-    { key: 'severity', header: 'Severity' },
     { key: 'status', header: 'Status' },
     { key: 'raised', header: 'Raised' },
     { key: 'actions', header: <span className="sr-only">Triage</span>, align: 'right' },
@@ -114,18 +113,18 @@ export default async function AlertsPage({ searchParams }: { searchParams: Promi
       name: `${RULE_LABEL[a.rule] ?? a.rule} on ${label}`,
       href: `/prudent/transactions/${a.transactionId}`,
       cells: [
-        <span key="a" className="flex min-w-[240px] max-w-[300px] flex-col">
-          <span className="font-medium text-neutral-900">{RULE_LABEL[a.rule] ?? titleCase(a.rule)}</span>
+        <span key="a" className="flex min-w-[280px] max-w-[380px] flex-col gap-0.5">
+          <span className="flex items-center gap-2">
+            <span className="font-medium text-neutral-900">{RULE_LABEL[a.rule] ?? titleCase(a.rule)}</span>
+            <Badge tone={toneFor.severity[a.severity]}>{titleCase(a.severity)}</Badge>
+          </span>
           <span className="text-neutral-600">{a.message}</span>
         </span>,
         <span key="t" className="flex items-center gap-3">
           <Avatar name={label} size={32} />
           <TextWithSupport text={label} support={v?.investor.name ?? ''} href={`/prudent/transactions/${a.transactionId}`} />
         </span>,
-        <Badge key="s" tone={toneFor.severity[a.severity]}>
-          {titleCase(a.severity)}
-        </Badge>,
-        <span key="st" className="flex max-w-[240px] flex-col gap-1">
+        <span key="st" className="flex min-w-[120px] max-w-[220px] flex-col gap-1">
           <Badge tone={toneFor.alertStatus[a.status]} className="self-start">
             {titleCase(a.status)}
           </Badge>
@@ -233,6 +232,7 @@ export default async function AlertsPage({ searchParams }: { searchParams: Promi
             total={filtered.length}
             totalLabel="alert"
             hrefForPage={(p) => href({ page: p }, query)}
+            rowMenu={false}
           />
         </div>
       </Container>
