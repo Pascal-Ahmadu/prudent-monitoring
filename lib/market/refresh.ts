@@ -40,7 +40,8 @@ const errorMessage = (e: unknown) => (e instanceof Error ? e.message : String(e)
 
 export async function refreshMarketData(deps: RefreshDeps): Promise<RefreshReport> {
   const { store, clock, ids, providers, fx } = deps;
-  const ctx = { fetch: deps.fetch ?? fetch, now: clock.now() };
+  // Call through globalThis: on Workers a detached `fetch` invoked as `ctx.fetch(...)` throws "Illegal invocation".
+  const ctx = { fetch: deps.fetch ?? ((input: RequestInfo | URL, init?: RequestInit) => globalThis.fetch(input, init)), now: clock.now() };
   const report: RefreshReport = { snapshots: [], fxRates: [], failures: [], uncovered: [] };
 
   const commodities = deps.commodities ?? [...new Set((await store.transactions.all()).map((t) => t.commodity))];

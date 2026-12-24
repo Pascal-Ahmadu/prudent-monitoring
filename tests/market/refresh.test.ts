@@ -40,6 +40,33 @@ async function seededWorld() {
 }
 
 describe('refreshMarketData', () => {
+  it('calls the global fetch as a free function, as Workers require (a detached fetch throws Illegal invocation)', async () => {
+    const world = await seededWorld();
+    const calls: unknown[] = [];
+    const strictFetch = function (this: unknown, input: RequestInfo | URL) {
+      if (this !== undefined && this !== globalThis) throw new TypeError('Illegal invocation');
+      calls.push(String(input));
+      return Promise.resolve(new Response('{}', { status: 200 }));
+    } as unknown as typeof fetch;
+    const original = globalThis.fetch;
+    globalThis.fetch = strictFetch;
+    try {
+      const viaCtx: PriceProvider = {
+        name: 'Ctx caller',
+        supports: ['soybeans'],
+        async fetchQuotes(_c, ctx) {
+          await ctx.fetch('https://example.test/quote');
+          return [liveQuote('soybeans', 480)];
+        },
+      };
+      const report = await refreshMarketData({ store: world.store, clock: world.clock, ids: world.ids, providers: [viaCtx, new SimulatedProvider()], fx: stubFx(1500) });
+      expect(report.failures).toEqual([]);
+      expect(calls).toEqual(['https://example.test/quote']);
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+
   it('prefers the live provider and lets the simulated one fill only the gaps', async () => {
     const world = await seededWorld();
     const live = stubProvider('Live', ['soybeans'], async () => [liveQuote('soybeans', 480)]);

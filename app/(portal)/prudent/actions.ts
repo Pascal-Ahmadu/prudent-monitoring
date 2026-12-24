@@ -8,6 +8,7 @@ import { revalidatePath } from 'next/cache';
 import type { Role } from '@/lib/domain/types';
 import { type ActionState, formValues, stateFromError, str } from '@/lib/server/actions';
 import { getServices } from '@/lib/server/context';
+import { runScheduledRefresh } from '@/lib/market/cron';
 import { requireSession } from '@/lib/server/session';
 
 /**
@@ -17,10 +18,14 @@ import { requireSession } from '@/lib/server/session';
 export async function runRiskCheckAction(): Promise<ActionState> {
   await requireSession('prudent');
   try {
-    const { app } = await getServices();
-    const raised = await app.evaluateRisks();
+    const { store } = await getServices();
+    const run = await runScheduledRefresh({ store });
     revalidatePath('/', 'layout');
-    return { ok: true, message: raised.length === 0 ? 'No new alerts. Every rule is within tolerance.' : `${raised.length} new alert${raised.length === 1 ? '' : 's'} raised.` };
+    const live = run.snapshots.filter((s) => !s.isSimulated).length;
+    const prices = run.snapshots.length === 0 ? 'No prices refreshed' : `${run.snapshots.length} price${run.snapshots.length === 1 ? '' : 's'} refreshed (${live} live)`;
+    const failed = run.failures.length ? `; ${run.failures.map((f) => f.provider).join(', ')} unavailable` : '';
+    const alerts = run.alertsRaised === 0 ? 'no new alerts' : `${run.alertsRaised} new alert${run.alertsRaised === 1 ? '' : 's'} raised`;
+    return { ok: true, message: `${prices}${failed}; ${alerts}.` };
   } catch (e) {
     return stateFromError(e);
   }

@@ -149,6 +149,17 @@ export async function seedSampleData(deps: SeedDeps): Promise<SeedResult> {
     }
   }
 
+  // Step 7 of the required workflow: Prudent's recommendation on the one open alert (Alpha's shortfall),
+  // so both parties see a mitigation action in the sample data without anyone having to record one first.
   clock.set(SEED_NOW);
+  const alphaId = result.transactionIds.get(INVESTEES.alpha.name);
+  const shortfall = (await app.listAlerts(prudentSession)).find((a) => a.transactionId === alphaId && a.status !== 'resolved');
+  if (alphaId && shortfall) {
+    await app.recordRecommendation(prudentSession, {
+      transactionId: alphaId,
+      alertId: shortfall.id,
+      text: 'Procurement stands at 80 of the 100 tonnes planned. Hold the second tranche until the shortfall is covered; Prudent will re-count stock at the next site visit and confirm whether the supplier contract allows a top-up at the agreed price.',
+    });
+  }
   return result;
 }

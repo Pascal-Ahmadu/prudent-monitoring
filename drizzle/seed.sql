@@ -22,7 +22,7 @@ DELETE FROM "users";
 -- alerts (1)
 INSERT INTO "alerts" ("id", "transaction_id", "rule", "severity", "status", "message", "data", "created_at", "resolved_at", "resolution_note") VALUES ('alert-1', 'txn-1', 'procurement_shortfall', 'high', 'open', 'Verified procurement of 80 MT is 20% below the expected 100 MT (threshold 10%).', '{"deviation":0.2,"expectedVolume":100,"verifiedActualVolume":80,"threshold":0.1}', '2026-11-03T09:00:00Z', NULL, NULL);
 
--- audit_log (23)
+-- audit_log (24)
 INSERT INTO "audit_log" ("id", "actor_user_id", "action", "entity_type", "entity_id", "at", "details") VALUES ('audit-1', 'u-prudent', 'investor.created', 'investor', 'inv-1', '2026-12-23T12:00:00Z', '{"name":"Investor A"}');
 INSERT INTO "audit_log" ("id", "actor_user_id", "action", "entity_type", "entity_id", "at", "details") VALUES ('audit-2', 'u-prudent', 'investor.created', 'investor', 'inv-2', '2026-12-23T12:00:00Z', '{"name":"Investor B"}');
 INSERT INTO "audit_log" ("id", "actor_user_id", "action", "entity_type", "entity_id", "at", "details") VALUES ('audit-3', 'u-prudent', 'investee.created', 'investee', 'ivt-1', '2026-12-23T12:00:00Z', '{"name":"Alpha Commodities"}');
@@ -46,14 +46,15 @@ INSERT INTO "audit_log" ("id", "actor_user_id", "action", "entity_type", "entity
 INSERT INTO "audit_log" ("id", "actor_user_id", "action", "entity_type", "entity_id", "at", "details") VALUES ('audit-21', 'u-prudent', 'report.verified', 'report', 'rpt-4', '2026-11-06T09:00:00Z', '{"transactionId":"txn-3"}');
 INSERT INTO "audit_log" ("id", "actor_user_id", "action", "entity_type", "entity_id", "at", "details") VALUES ('audit-22', 'u-prudent', 'report.published', 'report', 'rpt-4', '2026-11-07T09:00:00Z', '{"transactionId":"txn-3"}');
 INSERT INTO "audit_log" ("id", "actor_user_id", "action", "entity_type", "entity_id", "at", "details") VALUES ('audit-23', 'u-prudent', 'repayment.recorded', 'repayment', 'rep-2', '2026-11-20T10:00:00Z', '{"transactionId":"txn-3","amountKobo":1000000000,"outstandingAfterKobo":5000000000}');
+INSERT INTO "audit_log" ("id", "actor_user_id", "action", "entity_type", "entity_id", "at", "details") VALUES ('audit-24', 'u-prudent', 'recommendation.recorded', 'recommendation', 'rec-1', '2026-12-23T12:00:00Z', '{"transactionId":"txn-1","alertId":"alert-1"}');
 
 -- credentials (6)
-INSERT INTO "credentials" ("id", "password_hash") VALUES ('u-prudent', 'pbkdf2-sha256$100000$bm9IKYB2TMMoyGpJVEXZkw==$nUxHVuZZ1kHDo4oPvGaac38E/68hED0Uac5ey6hM9Xo=');
-INSERT INTO "credentials" ("id", "password_hash") VALUES ('u-inv-1', 'pbkdf2-sha256$100000$wyhJP5LsT04G9Fm1dnE5iQ==$7YUJ35cacEx6VuxslbeispDqzlnd+g7Ytr8jRX6eYBc=');
-INSERT INTO "credentials" ("id", "password_hash") VALUES ('u-inv-2', 'pbkdf2-sha256$100000$s6zbo55r04OfuLC6PFtZFg==$5lquXplL4zyfrICaPhhxTv6qLMixFX/qu9/zRmUuMJ4=');
-INSERT INTO "credentials" ("id", "password_hash") VALUES ('u-ivt-1', 'pbkdf2-sha256$100000$BUSGcBB3ba7K8E9N+QJzUQ==$BssSssEbUQT8K068z2Tnoi7tdDVooGQuXflnlGvLXEg=');
-INSERT INTO "credentials" ("id", "password_hash") VALUES ('u-ivt-2', 'pbkdf2-sha256$100000$m+a2OtEnGmM8B1m7z+Tmpw==$iEa3f6ZzpngZEiTl3OipdAuFtpRoufgFSd1SD3cO72k=');
-INSERT INTO "credentials" ("id", "password_hash") VALUES ('u-ivt-3', 'pbkdf2-sha256$100000$4P+rjMmS3475KDQlZ+LRXw==$STSAXTC4Me/dYUwRzKgfxq888iSA8agX4N9w+5f2upg=');
+INSERT INTO "credentials" ("id", "password_hash") VALUES ('u-prudent', 'pbkdf2-sha256$100000$XmFHGauAhkrajhmz8pDCZA==$WlXJf8rFe18wRYOKwfEkBRfgz/X+8TE7GVv8sGXNxa8=');
+INSERT INTO "credentials" ("id", "password_hash") VALUES ('u-inv-1', 'pbkdf2-sha256$100000$lN8jcKR4VeIYUaH9RKe45Q==$Ang4SqAjR0SlTCb3xPXtxBQ8d/NmUjk7xySjfwJHA2Y=');
+INSERT INTO "credentials" ("id", "password_hash") VALUES ('u-inv-2', 'pbkdf2-sha256$100000$FZZQAwODCsWMWTqHqcZD7Q==$hczAhNqk7J4QwY/vGxnkIBE5B33Gvj9AsNQttTmclMY=');
+INSERT INTO "credentials" ("id", "password_hash") VALUES ('u-ivt-1', 'pbkdf2-sha256$100000$f4Jrf8r2LZQGdNQOMhVmkQ==$nHMQrArz1exUkpJMgCIlWlfAR8JSNugGijhZczB1UO4=');
+INSERT INTO "credentials" ("id", "password_hash") VALUES ('u-ivt-2', 'pbkdf2-sha256$100000$DLC+aafTvp9HKcpzv6MXZQ==$cLopXSGNWOF+FdO6zpiyqxLAToLlbU9tx8GXBrf7h4g=');
+INSERT INTO "credentials" ("id", "password_hash") VALUES ('u-ivt-3', 'pbkdf2-sha256$100000$ugdZBxD2CCWwuMH3Tpjq+g==$08h4DtwKKq0GS9viGaICDoqfmX8StxYpNEkm12tI+mg=');
 
 -- investees (3)
 INSERT INTO "investees" ("id", "name", "sector") VALUES ('ivt-1', 'Alpha Commodities', 'Agriculture');
@@ -68,6 +69,9 @@ INSERT INTO "investors" ("id", "name") VALUES ('inv-2', 'Investor B');
 INSERT INTO "milestones" ("id", "transaction_id", "title", "due_date", "status", "expected_value") VALUES ('ms-1', 'txn-1', 'Procurement complete', '2026-11-30', 'done', '100 MT procured');
 INSERT INTO "milestones" ("id", "transaction_id", "title", "due_date", "status", "expected_value") VALUES ('ms-2', 'txn-1', 'Shipment to Lagos port', '2026-12-31', 'pending', '100 MT shipped');
 INSERT INTO "milestones" ("id", "transaction_id", "title", "due_date", "status", "expected_value") VALUES ('ms-3', 'txn-2', 'Procurement complete', '2026-12-15', 'pending', '120 MT procured');
+
+-- recommendations (1)
+INSERT INTO "recommendations" ("id", "transaction_id", "alert_id", "text", "created_at", "created_by") VALUES ('rec-1', 'txn-1', 'alert-1', 'Procurement stands at 80 of the 100 tonnes planned. Hold the second tranche until the shortfall is covered; Prudent will re-count stock at the next site visit and confirm whether the supplier contract allows a top-up at the agreed price.', '2026-12-23T12:00:00Z', 'u-prudent');
 
 -- repayments (2)
 INSERT INTO "repayments" ("id", "transaction_id", "amount_kobo", "paid_at") VALUES ('rep-1', 'txn-1', 2000000000, '2026-11-15T10:00:00Z');

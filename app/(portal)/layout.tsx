@@ -108,7 +108,7 @@ export default async function PortalLayout({ children }: LayoutProps<'/'>) {
                 session.role === 'prudent'
                   ? {
                       label: 'Run risk check',
-                      confirmText: 'Runs every risk rule across all transactions now, the same pass the six-hourly schedule runs. New alerts are raised immediately and investors and investees will see them.',
+                      confirmText: 'Refreshes commodity prices and the exchange rate, then runs every risk rule across all transactions: the same pass the six-hourly schedule runs. New alerts are raised immediately and investors and investees will see them.',
                       action: runRiskCheckAction,
                     }
                   : undefined

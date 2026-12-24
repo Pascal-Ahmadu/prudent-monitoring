@@ -84,7 +84,7 @@ Over 470 tests in four layers, run by `npm test` and in CI (the browser layer by
 - **CI** (`.github/workflows/ci.yml`): lint, typecheck, tests, seed reproducibility, OpenNext build. Linux is authoritative because OpenNext is not fully supported on Windows.
 - **Deploy**: `npm run deploy`. Secrets via `wrangler secret`. D1 migrations with `wrangler d1 migrations apply`.
 - **Observability**: Workers observability is on; the app logs structured JSON events (`action.failed`, `ai.draft_failed`, market refresh outcomes).
-- **Cron**: `0 */6 * * *` refreshes prices and runs all rules. Locally: `wrangler dev --test-scheduled`.
+- **Cron**: `0 */6 * * *` refreshes prices and runs all rules. The Prudent header's Run risk check button runs the same job on demand. Locally: `wrangler dev --test-scheduled`.
 
 ## 10. Trade-offs
 

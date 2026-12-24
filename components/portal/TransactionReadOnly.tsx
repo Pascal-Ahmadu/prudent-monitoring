@@ -54,8 +54,9 @@ export function TransactionReadOnly({
   const openAlerts = view.alerts.filter((a) => a.status !== 'resolved');
   const dev = m.procurementDeviation;
   const short = dev !== null && dev > t.deviationThreshold;
-  const party = counterparty === 'investee' ? view.investee : view.investor;
-  const other = counterparty === 'investee' ? view.investor : view.investee;
+  // The page is always titled by the investee whose deal it is; the subtitle names the other side from the viewer's seat.
+  const party = view.investee;
+  const other = view.investor;
 
 
   const columns: ListColumn[] = [
@@ -128,7 +129,7 @@ export function TransactionReadOnly({
               {openAlerts.length > 0 ? <Badge tone={openAlerts.some((a) => a.severity === 'high') ? 'error' : 'warning'}>{openAlerts.length} open alert{openAlerts.length === 1 ? '' : 's'}</Badge> : <Badge tone="success">No open alerts</Badge>}
             </div>
             <p className="text-base text-neutral-600">
-              {counterparty === 'investee' ? `${view.investee.sector} · financed by you` : `Financed by ${other.name}`} · {formatDate(t.startDate)} to {formatDate(t.endDate)} · monitored by Prudent
+              {counterparty === 'investee' ? `${view.investee.sector} · financed by you` : `${view.investee.sector} · financed by ${other.name}`} · {formatDate(t.startDate)} to {formatDate(t.endDate)} · monitored by Prudent
             </p>
           </div>
         </div>
