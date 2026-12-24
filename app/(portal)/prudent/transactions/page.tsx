@@ -7,6 +7,7 @@ import { applySort } from '@/components/portal/sort';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge, toneFor } from '@/components/ui/badge';
 import { ButtonLink } from '@/components/ui/button';
+import { Breadcrumbs } from '@/components/ui/breadcrumbs';
 import { Container } from '@/components/ui/container';
 import { EmptyState } from '@/components/ui/empty-state';
 import { FormMessage } from '@/components/ui/form-message';
@@ -16,14 +17,14 @@ import { requireSession } from '@/lib/server/session';
 import { COMMODITY_LABEL, formatDate, formatPercent, formatVolume, titleCase } from '@/lib/utils/format';
 import { formatNaira, formatNairaCompact } from '@/lib/utils/money';
 import { AddTransactionModal } from './_components/AddTransactionModal';
-import { listHref, SearchAndFilters, type ListQuery, type ListView } from './_components/SearchAndFilters';
+import { SearchAndFilters, type Chip } from './_components/SearchAndFilters';
+import { inRange, listHref, matchesTransaction, parseListQuery, type ListQuery, type ListView, type Search } from './_lib/query';
+import type { FilterGroup } from '@/components/portal/FilterPanel';
 
 export const metadata: Metadata = { title: 'Transactions' };
 
 const BASE = '/prudent/transactions';
 const PAGE_SIZE = 10;
-const VIEWS: ListView[] = ['transactions', 'reports', 'repayments'];
-
 /** Status tabs inside each view (the header submenu switches the view itself). */
 const TABS: Record<ListView, { key: string; label: string }[]> = {
   transactions: [
@@ -46,16 +47,8 @@ const TABS: Record<ListView, { key: string; label: string }[]> = {
 };
 const VIEW_TITLE: Record<ListView, string> = { transactions: 'Transactions', reports: 'Monitoring reports', repayments: 'Repayments' };
 
-type Search = Record<string, string | string[] | undefined>;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
-const isoDate = (v: string) => (/^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
 const txnPath = (id: string) => `/prudent/transactions/${id}`;
-
-/** Inclusive day-range check on an ISO date or timestamp. */
-const inRange = (iso: string, from: string, to: string) => {
-  const day = iso.slice(0, 10);
-  return (!from || day >= from) && (!to || day <= to);
-};
 
 /**
  * Prudent list page per the desktop list spec: page header (title, supporting
@@ -67,33 +60,58 @@ const inRange = (iso: string, from: string, to: string) => {
 export default async function TransactionsPage({ searchParams }: { searchParams: Promise<Search> }) {
   const session = await requireSession('prudent');
   const sp = await searchParams;
-  const rawView = first(sp.view);
-  const query: ListQuery = {
-    view: VIEWS.includes(rawView as ListView) ? (rawView as ListView) : 'transactions',
-    q: first(sp.q).trim(),
-    from: isoDate(first(sp.from)),
-    to: isoDate(first(sp.to)),
-    commodity: first(sp.commodity),
-    alerts: first(sp.alerts) === 'open' ? 'open' : 'all',
-    tab: '',
-    page: Math.max(1, Number.parseInt(first(sp.page) || '1', 10) || 1),
-  };
-
-  query.tab = TABS[query.view].some((t) => t.key === first(sp.tab)) ? first(sp.tab) : '';
+  const query: ListQuery = parseListQuery(sp);
+  if (!TABS[query.view].some((t) => t.key === query.tab)) query.tab = '';
 
   const { app, store } = await getServices();
   const [views, investees, investors] = await Promise.all([app.listTransactions(session), store.investees.all(), store.investors.all()]);
   const createdId = first(sp.created);
 
   // Transaction-level filters apply to every view; the date range applies to each view's own date.
-  const q = query.q.toLowerCase();
-  const matchesTransaction = (v: TransactionView) => {
-    if (query.commodity && v.transaction.commodity !== query.commodity) return false;
-    if (query.alerts === 'open' && !v.alerts.some((a) => a.status !== 'resolved')) return false;
-    if (q && !`${v.investee.name} ${v.investor.name} ${v.transaction.sector} ${v.transaction.commodity}`.toLowerCase().includes(q)) return false;
-    return true;
-  };
-  const scoped = views.filter(matchesTransaction);
+  const scoped = views.filter((v) => matchesTransaction(query, v));
+
+  // CRM-style filter groups: parties and commodities multi-select, alert state, capital range.
+  const countBy = (pick: (v: TransactionView) => string) => views.reduce<Record<string, number>>((acc, v) => ((acc[pick(v)] = (acc[pick(v)] ?? 0) + 1), acc), {});
+  const byInvestee = countBy((v) => v.transaction.investeeId);
+  const byInvestor = countBy((v) => v.transaction.investorId);
+  const byCommodity = countBy((v) => v.transaction.commodity);
+  const groups: FilterGroup[] = [
+    { key: 'investee', label: 'Investee', type: 'checkbox', selected: query.investee, options: investees.map((i) => ({ value: i.id, label: i.name, count: byInvestee[i.id] ?? 0 })) },
+    { key: 'investor', label: 'Investor', type: 'checkbox', selected: query.investor, options: investors.map((i) => ({ value: i.id, label: i.name, count: byInvestor[i.id] ?? 0 })) },
+    {
+      key: 'commodity',
+      label: 'Commodity',
+      type: 'checkbox',
+      selected: query.commodity,
+      options: Object.entries(COMMODITY_LABEL).map(([value, label]) => ({ value, label, count: byCommodity[value] ?? 0 })),
+    },
+    {
+      key: 'alerts',
+      label: 'Alerts',
+      type: 'radio',
+      selected: query.alerts === 'all' ? '' : query.alerts,
+      options: [
+        { value: '', label: 'Any' },
+        { value: 'open', label: 'With open alerts', count: views.filter((v) => v.alerts.some((a) => a.status !== 'resolved')).length },
+        { value: 'clear', label: 'No open alerts', count: views.filter((v) => !v.alerts.some((a) => a.status !== 'resolved')).length },
+      ],
+    },
+    { key: 'capital', label: 'Capital deployed', type: 'range', minKey: 'min', maxKey: 'max', min: query.min, max: query.max, unit: '₦', placeholderMin: '0', placeholderMax: 'Any' },
+  ];
+  const investeeName = (id: string) => investees.find((i) => i.id === id)?.name ?? id;
+  const investorName = (id: string) => investors.find((i) => i.id === id)?.name ?? id;
+  const without = (patch: Partial<ListQuery>) => listHref(BASE, { ...query, ...patch, page: 1 });
+  const chips: Chip[] = [
+    ...(query.from || query.to ? [{ label: [query.from, query.to].filter(Boolean).join(' to '), href: without({ from: '', to: '' }) }] : []),
+    ...query.investee.map((id) => ({ label: investeeName(id), href: without({ investee: query.investee.filter((x) => x !== id) }) })),
+    ...query.investor.map((id) => ({ label: investorName(id), href: without({ investor: query.investor.filter((x) => x !== id) }) })),
+    ...query.commodity.map((c) => ({ label: COMMODITY_LABEL[c] ?? c, href: without({ commodity: query.commodity.filter((x) => x !== c) }) })),
+    ...(query.alerts !== 'all' ? [{ label: query.alerts === 'open' ? 'Open alerts' : 'No open alerts', href: without({ alerts: 'all' }) }] : []),
+    ...(query.min ? [{ label: `From ₦${Number(query.min).toLocaleString('en-US')}`, href: without({ min: '' }) }] : []),
+    ...(query.max ? [{ label: `Up to ₦${Number(query.max).toLocaleString('en-US')}`, href: without({ max: '' }) }] : []),
+    ...(query.q ? [{ label: `“${query.q}”`, href: without({ q: '' }) }] : []),
+  ];
+  const clearHref = listHref(BASE, { view: query.view, tab: query.tab });
 
   const built = buildView(query, scoped);
   const pageCount = Math.max(1, Math.ceil(built.rows.length / PAGE_SIZE));
@@ -107,13 +125,14 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
       {/* Header section: page header + tabs, 24px apart */}
       <Container>
         <div className="flex flex-col gap-6">
+          <Breadcrumbs home={{ href: '/prudent', label: 'Dashboard' }} items={query.view === 'transactions' ? [{ label: 'Transactions' }] : [{ label: 'Transactions', href: '/prudent/transactions' }, { label: VIEW_TITLE[query.view] }]} />
           <div className="flex flex-wrap items-start justify-between gap-5">
             <div className="flex flex-col gap-1">
               <h1 className="text-2xl font-semibold leading-8 text-neutral-900 sm:text-[30px] sm:leading-[38px]">{VIEW_TITLE[query.view]}</h1>
               <p className="text-base text-neutral-600">{built.subtitle}</p>
             </div>
             <div className="flex items-center gap-3">
-              <ButtonLink href="/prudent/export" variant="secondary" size="md">
+              <ButtonLink href={listHref('/prudent/export', { ...query, page: 1 })} variant="secondary" size="md">
                 <ArrowDownTrayIcon className="h-5 w-5 text-neutral-700" aria-hidden />
                 Download
               </ButtonLink>
@@ -138,7 +157,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
           {createdId && views.some((v) => v.transaction.id === createdId) ? (
             <FormMessage tone="success" message={`Transaction for ${views.find((v) => v.transaction.id === createdId)?.investee.name} added. Monitoring starts now.`} />
           ) : null}
-          <SearchAndFilters query={query} basePath={BASE} searchPlaceholder={built.searchPlaceholder} />
+          <SearchAndFilters query={query} basePath={BASE} searchPlaceholder={built.searchPlaceholder} groups={groups} chips={chips} clearHref={clearHref} />
           <ListTableCard
             title={built.title}
             columns={built.columns}
@@ -168,7 +187,7 @@ interface BuiltView {
 }
 
 function buildView(query: ListQuery, scoped: TransactionView[]): BuiltView {
-  const hasFilters = query.q || query.from || query.to || query.commodity || query.alerts === 'open' || query.tab;
+  const hasFilters = query.q || query.from || query.to || query.investee.length || query.investor.length || query.commodity.length || query.alerts !== 'all' || query.min || query.max || query.tab;
   const today = new Date().toISOString().slice(0, 10);
   const emptyFor = (icon: React.ComponentType<React.SVGProps<SVGSVGElement>>, title: string, description: string) => (
     <EmptyState icon={icon} title={hasFilters ? `No ${title.toLowerCase()} match these filters` : `No ${title.toLowerCase()} yet`} description={hasFilters ? 'Clear a filter or widen the date range.' : description} />

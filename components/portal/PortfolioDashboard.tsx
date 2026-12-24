@@ -156,6 +156,21 @@ export function PortfolioDashboard({ firstName, subtitle, views, snapshots, fxRa
     };
   });
 
+  // Table paging: 10 rows per page, sorted first; the URL keeps the other params.
+  const PAGE_SIZE = 10;
+  const sortedRows = applySort(rows, sp);
+  const pageCount = Math.max(1, Math.ceil(sortedRows.length / PAGE_SIZE));
+  const requested = Number.parseInt((Array.isArray(sp.page) ? sp.page[0] : sp.page) || '1', 10) || 1;
+  const page = Math.min(Math.max(1, requested), pageCount);
+  const pagedRows = sortedRows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const pageHref = (p: number) => {
+    const params = new URLSearchParams();
+    for (const [k, v] of Object.entries(sp)) if (typeof v === 'string' && v && k !== 'page') params.set(k, v);
+    if (p > 1) params.set('page', String(p));
+    const qs = params.toString();
+    return qs ? `?${qs}#transactions` : '#transactions';
+  };
+
   return (
     <>
       <Container>
@@ -310,16 +325,17 @@ export function PortfolioDashboard({ firstName, subtitle, views, snapshots, fxRa
       </Container>
 
       <Container>
+        <div id="transactions" />
         <ListTableCard
           title="Transactions"
           columns={columns}
-          rows={applySort(rows, sp)}
+          rows={pagedRows}
           empty={<EmptyState title="No transactions yet" description="Prudent adds transactions and assigns them to you." />}
-          page={1}
-          pageCount={1}
+          page={page}
+          pageCount={pageCount}
           total={rows.length}
           totalLabel="transaction"
-          hrefForPage={() => '#'}
+          hrefForPage={pageHref}
           rowMenu={Boolean(transactionHref)}
         />
       </Container>

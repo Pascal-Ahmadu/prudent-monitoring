@@ -91,3 +91,23 @@ describe('setPassword', () => {
     expect(await auth.login('investor.a@test', 'NewPassword!2027')).not.toBeNull();
   });
 });
+
+describe('revokeOtherSessions', () => {
+  it('expires every other live session of the user and keeps the current one', async () => {
+    let n = 0;
+    const multi = createAuthService({ store, clock, ttlHours: 12, randomToken: () => `token-${++n}` });
+    const a = await multi.login('investor.a@test', 'InvestorA!2026');
+    const b = await multi.login('investor.a@test', 'InvestorA!2026');
+    const c = await multi.login('investor.a@test', 'InvestorA!2026');
+    expect(await multi.revokeOtherSessions('u-inv-a', b!.token)).toBe(2);
+    expect(await multi.authenticate(a!.token)).toBeNull();
+    expect(await multi.authenticate(b!.token)).not.toBeNull();
+    expect(await multi.authenticate(c!.token)).toBeNull();
+  });
+
+  it('does nothing for a user with no other sessions', async () => {
+    const result = await auth.login('investor.a@test', 'InvestorA!2026');
+    expect(await auth.revokeOtherSessions('u-inv-a', result!.token)).toBe(0);
+    expect(await auth.authenticate(result!.token)).not.toBeNull();
+  });
+});

@@ -4,10 +4,12 @@ import { MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/20/solid';
 import { BellAlertIcon } from '@heroicons/react/24/outline';
 import type { TransactionView } from '@/lib/app/contract';
 import type { Alert, AlertSeverity, AlertStatus } from '@/lib/domain/types';
+import { FilterPanel, type FilterGroup } from '@/components/portal/FilterPanel';
 import { ListTableCard, TextWithSupport, type ListColumn, type ListRow } from '@/components/portal/ListTableCard';
 import { applySort } from '@/components/portal/sort';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge, toneFor } from '@/components/ui/badge';
+import { Breadcrumbs } from '@/components/ui/breadcrumbs';
 import { Container } from '@/components/ui/container';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Tabs } from '@/components/ui/tabs';
@@ -24,6 +26,7 @@ const severityRank: Record<AlertSeverity, number> = { high: 0, medium: 1, low: 2
 
 type Search = Record<string, string | string[] | undefined>;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
+const many = (v: string | string[] | undefined) => (Array.isArray(v) ? v : v ? [v] : []).flatMap((x) => x.split(',')).map((x) => x.trim()).filter(Boolean);
 
 /**
  * Read-only alerts list for investors and investees, in the list-page
@@ -40,8 +43,12 @@ export async function AlertsListPage({
   counterparty,
   searchParams,
   transactionHref,
+  homeHref,
+  homeLabel,
 }: {
   basePath: string;
+  homeHref: string;
+  homeLabel: string;
   title: string;
   description: string;
   alerts: Alert[];
@@ -54,12 +61,16 @@ export async function AlertsListPage({
   const rawTab = first(sp.tab);
   const tab = STATUS_TABS.some((t) => t.key === rawTab) ? (rawTab as '' | AlertStatus) : '';
   const q = first(sp.q).trim();
+  const severity = many(sp.severity).filter((x): x is AlertSeverity => x === 'high' || x === 'medium' || x === 'low');
+  const rule = many(sp.rule).filter((x) => x in RULE_LABEL);
   const requestedPage = Math.max(1, Number.parseInt(first(sp.page) || '1', 10) || 1);
-  const href = (next: { tab?: '' | AlertStatus; q?: string; page?: number }) => {
-    const full = { tab, q, page: 1, ...next };
+  const href = (next: { tab?: '' | AlertStatus; q?: string; page?: number; severity?: string[]; rule?: string[] }) => {
+    const full = { tab, q, page: 1, severity, rule, ...next };
     const p = new URLSearchParams();
     if (full.tab) p.set('tab', full.tab);
     if (full.q) p.set('q', full.q);
+    for (const v of full.severity) p.append('severity', v);
+    for (const v of full.rule) p.append('rule', v);
     if (full.page > 1) p.set('page', String(full.page));
     const qs = p.toString();
     return qs ? `${basePath}?${qs}` : basePath;
@@ -72,7 +83,16 @@ export async function AlertsListPage({
     return v ? (counterparty === 'investee' ? v.investee.name : v.investor.name) : id;
   };
   const needle = q.toLowerCase();
-  const searched = alerts.filter((a) => !needle || `${a.message} ${RULE_LABEL[a.rule] ?? a.rule} ${partyName(a.transactionId)}`.toLowerCase().includes(needle));
+  const searched = alerts.filter((a) => {
+    if (severity.length && !severity.includes(a.severity)) return false;
+    if (rule.length && !rule.includes(a.rule)) return false;
+    return !needle || `${a.message} ${RULE_LABEL[a.rule] ?? a.rule} ${partyName(a.transactionId)}`.toLowerCase().includes(needle);
+  });
+  const groups: FilterGroup[] = [
+    { key: 'severity', label: 'Severity', type: 'checkbox', selected: severity, options: (['high', 'medium', 'low'] as AlertSeverity[]).map((s) => ({ value: s, label: titleCase(s), count: alerts.filter((a) => a.severity === s).length })) },
+    { key: 'rule', label: 'Rule', type: 'checkbox', selected: rule, options: Object.entries(RULE_LABEL).map(([value, label]) => ({ value, label, count: alerts.filter((a) => a.rule === value).length })) },
+  ];
+  const clearHref = href({ q: '', severity: [], rule: [] });
   const byTab = (t: '' | AlertStatus) => (t ? searched.filter((a) => a.status === t) : searched);
   const filtered = byTab(tab).sort((a, b) => {
     const ra = a.status === 'resolved' ? 1 : 0;
@@ -145,20 +165,29 @@ export async function AlertsListPage({
     };
   });
 
-  const chip: ReactNode = q ? (
-    <div className="flex flex-wrap items-center gap-3">
-      <Link href={href({ q: '' })} className="inline-flex h-6 items-center gap-1 rounded-2xl bg-brand-50 py-0.5 pl-2.5 pr-2 text-sm font-medium text-brand-700 hover:bg-brand-100">
-        “{q}”
-        <XMarkIcon className="h-3 w-3 text-brand-500" aria-hidden />
-        <span className="sr-only">(remove filter)</span>
-      </Link>
-    </div>
-  ) : null;
+  const chipList = [
+    ...severity.map((x) => ({ label: `${titleCase(x)} severity`, href: href({ severity: severity.filter((y) => y !== x) }) })),
+    ...rule.map((x) => ({ label: RULE_LABEL[x] ?? x, href: href({ rule: rule.filter((y) => y !== x) }) })),
+    ...(q ? [{ label: `\u201c${q}\u201d`, href: href({ q: '' }) }] : []),
+  ];
+  const chip: ReactNode =
+    chipList.length > 0 ? (
+      <div className="flex flex-wrap items-center gap-3">
+        {chipList.map((c) => (
+          <Link key={c.label} href={c.href} className="inline-flex h-6 items-center gap-1 rounded-2xl bg-brand-50 py-0.5 pl-2.5 pr-2 text-sm font-medium text-brand-700 hover:bg-brand-100">
+            {c.label}
+            <XMarkIcon className="h-3 w-3 text-brand-500" aria-hidden />
+            <span className="sr-only">(remove filter)</span>
+          </Link>
+        ))}
+      </div>
+    ) : null;
 
   return (
     <>
       <Container>
         <div className="flex flex-col gap-6">
+          <Breadcrumbs home={{ href: homeHref, label: homeLabel }} items={[{ label: title }]} />
           <div className="flex flex-col gap-1">
             <h1 className="text-2xl font-semibold leading-8 text-neutral-900 sm:text-[30px] sm:leading-[38px]">{title}</h1>
             <p className="text-base text-neutral-600">{description}</p>
@@ -170,8 +199,15 @@ export async function AlertsListPage({
       <Container>
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
             <form method="get" action={basePath} role="search" className="w-full sm:w-[400px]">
               {tab ? <input type="hidden" name="tab" value={tab} /> : null}
+              {severity.map((x) => (
+                <input key={`s-${x}`} type="hidden" name="severity" value={x} />
+              ))}
+              {rule.map((x) => (
+                <input key={`r-${x}`} type="hidden" name="rule" value={x} />
+              ))}
               <label className="relative block">
                 <span className="sr-only">Search alerts</span>
                 <MagnifyingGlassIcon className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-neutral-500" aria-hidden />
@@ -184,6 +220,8 @@ export async function AlertsListPage({
                 />
               </label>
             </form>
+            <FilterPanel basePath={basePath} hidden={{ ...(tab ? { tab } : {}), ...(q ? { q } : {}) }} groups={groups} clearHref={clearHref} />
+            </div>
             {chip}
           </div>
           <ListTableCard
@@ -193,8 +231,8 @@ export async function AlertsListPage({
             empty={
               <EmptyState
                 icon={BellAlertIcon}
-                title={q || tab ? 'No alerts match these filters' : 'No alerts'}
-                description={q || tab ? 'Clear the search or pick another tab.' : 'Alerts appear when Prudent publishes a report or the scheduled risk check trips a rule.'}
+                title={q || tab || chipList.length ? 'No alerts match these filters' : 'No alerts'}
+                description={q || tab || chipList.length ? 'Clear a filter or pick another tab.' : 'Alerts appear when Prudent publishes a report or the scheduled risk check trips a rule.'}
               />
             }
             page={page}

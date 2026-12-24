@@ -24,6 +24,15 @@ export const newInvestorSchema = z.object({ name: nonEmpty });
 
 export const newInvesteeSchema = z.object({ name: nonEmpty, sector: nonEmpty });
 
+export const roleSchema = z.enum(['prudent', 'investor', 'investee']);
+
+export const newUserSchema = z.object({
+  email: z.string().trim().toLowerCase().email('Enter a valid email address'),
+  name: nonEmpty,
+  role: roleSchema,
+  partyId: z.string().trim().min(1).nullable().optional(),
+});
+
 export const newTransactionSchema = z
   .object({
     investeeId: id,

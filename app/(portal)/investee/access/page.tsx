@@ -4,6 +4,7 @@ import { ListTableCard, TextWithSupport, type ListColumn, type ListRow } from '@
 import { applySort } from '@/components/portal/sort';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { Breadcrumbs } from '@/components/ui/breadcrumbs';
 import { Container } from '@/components/ui/container';
 import { EmptyState } from '@/components/ui/empty-state';
 import { getServices } from '@/lib/server/context';
@@ -63,9 +64,12 @@ export default async function InvesteeAccess({ searchParams }: { searchParams: P
   return (
     <>
       <Container>
+        <div className="flex flex-col gap-6">
+        <Breadcrumbs home={{ href: '/investee', label: 'Overview' }} items={[{ label: 'Access' }]} />
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold leading-8 text-neutral-900 sm:text-[30px] sm:leading-[38px]">Access</h1>
           <p className="text-base text-neutral-600">Who can see {dashboard.investee.name}&rsquo;s transactions, and what they see. Prudent grants access when it assigns an investor.</p>
+        </div>
         </div>
       </Container>
 

@@ -4,7 +4,8 @@ import { revalidatePath } from 'next/cache';
 import { verifyPassword } from '@/lib/auth/password';
 import { type ActionState, str } from '@/lib/server/actions';
 import { getServices } from '@/lib/server/context';
-import { requireSession } from '@/lib/server/session';
+import { requireSession, SESSION_COOKIE } from '@/lib/server/session';
+import { cookies } from 'next/headers';
 
 /** Lets a signed-in user change their own password after proving the current one. */
 export async function changePasswordAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
@@ -26,6 +27,8 @@ export async function changePasswordAction(_prev: ActionState, formData: FormDat
   }
 
   await auth.setPassword(session.userId, next);
+  // Any other device signed in with the old password is signed out; this one stays.
+  const revoked = await auth.revokeOtherSessions(session.userId, (await cookies()).get(SESSION_COOKIE)?.value);
   await store.auditLog.insert({
     id: `audit-${crypto.randomUUID()}`,
     actorUserId: session.userId,
@@ -35,7 +38,7 @@ export async function changePasswordAction(_prev: ActionState, formData: FormDat
     at: new Date().toISOString(),
     details: { via: str(formData, 'via') || 'settings' },
   });
-  return { ok: true, message: 'Password updated.' };
+  return { ok: true, message: revoked > 0 ? `Password updated. ${revoked} other session${revoked === 1 ? ' was' : 's were'} signed out.` : 'Password updated.' };
 }
 
 /** Updates the signed-in user's display name and email. The email must stay unique; it is the login identity. */

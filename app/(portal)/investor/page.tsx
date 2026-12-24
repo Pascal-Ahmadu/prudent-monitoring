@@ -20,6 +20,7 @@ export default async function InvestorHome({ searchParams }: { searchParams: Pro
       snapshots={snapshots}
       fxRates={fxRates}
       alertsHref="/investor/alerts"
+      transactionHref={(id) => `/investor/transactions/${id}`}
       counterparty="investee"
       sp={await searchParams}
     />

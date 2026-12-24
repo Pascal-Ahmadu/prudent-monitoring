@@ -12,12 +12,15 @@ export default async function InvestorAlerts({ searchParams }: { searchParams: P
   return (
     <AlertsListPage
       basePath="/investor/alerts"
+      homeHref="/investor"
+      homeLabel="Portfolio"
       title="Alerts"
       description="Risks Prudent's rules engine has raised on the transactions you finance, with Prudent's recommendation where one has been recorded."
       alerts={alerts}
       views={views}
       counterparty="investee"
       searchParams={searchParams}
+      transactionHref={(id) => `/investor/transactions/${id}`}
     />
   );
 }

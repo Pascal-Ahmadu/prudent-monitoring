@@ -40,6 +40,26 @@ Feature: Data ownership and access control
     Then the action is rejected as access denied
     And "Investor A" can see exactly the transactions of "Alpha Commodities, Horizon Trading"
 
+  Scenario: Prudent creates a portal login for an investor
+    When Prudent creates the user "ops@investor-a.test" for "Investor A" with the "investor" role
+    Then "ops@investor-a.test" can see exactly the transactions of "Alpha Commodities, Horizon Trading"
+
+  Scenario: A login for an investee only sees that investee
+    When Prudent creates the user "finance@meridian.test" for "Meridian Minerals" with the "investee" role
+    Then "finance@meridian.test" can see exactly the transactions of "Meridian Minerals"
+
+  Scenario: A login cannot be created for a party that does not exist
+    When Prudent tries to create the user "x@nobody.test" for "Nobody Ltd" with the "investee" role
+    Then the action is rejected as invalid input
+
+  Scenario: A login cannot reuse an email
+    When Prudent tries to create the user "analyst@prudent.test" for "Investor A" with the "investor" role
+    Then the action is rejected as invalid input
+
+  Scenario: Only Prudent can create logins
+    When "Alpha Commodities" tries to create the user "x@alpha.test" for "Alpha Commodities" with the "investee" role
+    Then the action is rejected as access denied
+
   Scenario: Prudent can reassign the investor on a transaction
     When Prudent reassigns the "Horizon Trading" transaction to "Investor B"
     Then "Investor B" can see exactly the transactions of "Horizon Trading, Meridian Minerals" while "Investor A" can see exactly "Alpha Commodities"

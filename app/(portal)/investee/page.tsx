@@ -24,6 +24,7 @@ export default async function InvesteeHome({ searchParams }: { searchParams: Pro
       snapshots={snapshots}
       fxRates={fxRates}
       alertsHref="/investee/alerts"
+      transactionHref={(id) => `/investee/transactions/${id}`}
       counterparty="investor"
       sp={await searchParams}
       thirdRowNarrow={

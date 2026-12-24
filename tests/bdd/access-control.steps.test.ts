@@ -1,7 +1,8 @@
 import { fileURLToPath } from 'node:url';
 import { describeFeature, loadFeature } from '@amiceli/vitest-cucumber';
 import { expect } from 'vitest';
-import { AccessDeniedError, NotFoundError } from '@/lib/app/contract';
+import { AccessDeniedError, NotFoundError, ValidationError } from '@/lib/app/contract';
+import type { Role } from '@/lib/domain/types';
 import { nameList, World } from '../support/world';
 
 const feature = await loadFeature(fileURLToPath(new URL('../../features/access-control.feature', import.meta.url)));
@@ -140,6 +141,54 @@ describeFeature(feature, ({ Background, Scenario, BeforeEachScenario }) => {
     });
     And('Prudent can read the audit log', async () => {
       expect((await world.app.listAuditLog(world.prudent)).length).toBeGreaterThan(0);
+    });
+  });
+
+  const createUser = (actor: string, email: string, party: string, role: Role) =>
+    world.app.createUser(world.session(actor), { email, name: email.split('@')[0], role, partyId: world.party(party) });
+
+  Scenario('Prudent creates a portal login for an investor', ({ When, Then }) => {
+    When('Prudent creates the user {string} for {string} with the {string} role', async (_: unknown, email: string, party: string, role: string) => {
+      world.addUser(await createUser('Prudent', email, party, role as Role));
+    });
+    Then('{string} can see exactly the transactions of {string}', async (_: unknown, actor: string, list: string) => {
+      expect(await world.visibleInvesteeNames(actor)).toEqual(nameList(list));
+    });
+  });
+
+  Scenario('A login for an investee only sees that investee', ({ When, Then }) => {
+    When('Prudent creates the user {string} for {string} with the {string} role', async (_: unknown, email: string, party: string, role: string) => {
+      world.addUser(await createUser('Prudent', email, party, role as Role));
+    });
+    Then('{string} can see exactly the transactions of {string}', async (_: unknown, actor: string, list: string) => {
+      expect(await world.visibleInvesteeNames(actor)).toEqual(nameList(list));
+    });
+  });
+
+  Scenario('A login cannot be created for a party that does not exist', ({ When, Then }) => {
+    When('Prudent tries to create the user {string} for {string} with the {string} role', async (_: unknown, email: string, party: string, role: string) => {
+      await world.attempt(() => createUser('Prudent', email, party, role as Role));
+    });
+    Then('the action is rejected as invalid input', () => {
+      world.expectRejected(ValidationError);
+    });
+  });
+
+  Scenario('A login cannot reuse an email', ({ When, Then }) => {
+    When('Prudent tries to create the user {string} for {string} with the {string} role', async (_: unknown, email: string, party: string, role: string) => {
+      await world.attempt(() => createUser('Prudent', email, party, role as Role));
+    });
+    Then('the action is rejected as invalid input', () => {
+      world.expectRejected(ValidationError);
+    });
+  });
+
+  Scenario('Only Prudent can create logins', ({ When, Then }) => {
+    When('{string} tries to create the user {string} for {string} with the {string} role', async (_: unknown, actor: string, email: string, party: string, role: string) => {
+      await world.attempt(() => createUser(actor, email, party, role as Role));
+    });
+    Then('the action is rejected as access denied', () => {
+      world.expectRejected(AccessDeniedError);
     });
   });
 });

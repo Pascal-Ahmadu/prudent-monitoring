@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
 import { Badge } from '@/components/ui/badge';
+import { Breadcrumbs } from '@/components/ui/breadcrumbs';
 import { Container } from '@/components/ui/container';
 import { FormSection } from '@/components/ui/form-card';
 import { getServices } from '@/lib/server/context';
-import { requireSession } from '@/lib/server/session';
+import { homeFor, requireSession } from '@/lib/server/session';
 import { ChangePasswordForm } from './_components/ChangePasswordForm';
 import { ProfileForm } from './_components/ProfileForm';
+import { AddUserModal } from '@/app/(portal)/prudent/parties/_components/AddUserModal';
 
 export const metadata: Metadata = { title: 'Settings' };
 
@@ -32,6 +34,10 @@ export default async function SettingsPage() {
   return (
     <div className="-mb-12 -mt-8 flex flex-1 flex-col gap-8 bg-neutral-50 pb-12 pt-8 lg:-mb-24 lg:-mt-12 lg:pb-24 lg:pt-12">
       <Container>
+        <Breadcrumbs home={{ href: homeFor(session.role), label: 'Home' }} items={[{ label: 'Settings' }]} />
+      </Container>
+
+      <Container>
         <FormSection title="Personal info" description="Update your name and the email you sign in with.">
           <ProfileForm firstName={firstName} lastName={lastName} email={user?.email ?? ''} />
         </FormSection>
@@ -48,6 +54,15 @@ export default async function SettingsPage() {
               <div className="flex items-center justify-between gap-4">
                 <span className="text-sm font-medium text-neutral-700">Organisation</span>
                 <span className="text-sm text-neutral-900">{party.name}</span>
+              </div>
+            ) : null}
+            {session.role === 'prudent' ? (
+              <div className="flex items-center justify-between gap-4 border-t border-neutral-200 pt-3">
+                <span className="flex flex-col">
+                  <span className="text-sm font-medium text-neutral-700">Prudent colleagues</span>
+                  <span className="text-xs text-neutral-500">Give a colleague full monitoring access.</span>
+                </span>
+                <AddUserModal role="prudent" label="Invite colleague" />
               </div>
             ) : null}
           </div>

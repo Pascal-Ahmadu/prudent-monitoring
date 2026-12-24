@@ -31,8 +31,10 @@ import type {
   Recommendation,
   Repayment,
   ReportEvent,
+  Role,
   Session,
   Transaction,
+  User,
 } from '@/lib/domain/types';
 import type { Clock, IdGenerator, Store } from './ports';
 
@@ -84,6 +86,19 @@ export interface NewInvestorInput {
 export interface NewInvesteeInput {
   name: string;
   sector: string;
+}
+
+/**
+ * A portal login. Investors and investees must belong to an existing party
+ * of the matching kind; Prudent staff have no party. Credentials are set by
+ * the auth service after the user exists, so the app layer never sees a
+ * password.
+ */
+export interface NewUserInput {
+  email: string;
+  name: string;
+  role: Role;
+  partyId?: string | null;
 }
 
 export interface NewTransactionInput {
@@ -215,6 +230,7 @@ export interface MonitoringApp {
   // Prudent-only writes
   createInvestor(session: Session, input: NewInvestorInput): Promise<InvestorProfile>;
   createInvestee(session: Session, input: NewInvesteeInput): Promise<InvesteeProfile>;
+  createUser(session: Session, input: NewUserInput): Promise<User>;
   createTransaction(session: Session, input: NewTransactionInput): Promise<Transaction>;
   assignInvestor(session: Session, transactionId: string, investorId: string): Promise<Transaction>;
   addMilestone(session: Session, input: NewMilestoneInput): Promise<Milestone>;

@@ -53,6 +53,7 @@ import {
   draftReportPatchSchema,
   newEvidenceSchema,
   newInvesteeSchema,
+  newUserSchema,
   newInvestorSchema,
   newMilestoneSchema,
   newRecommendationSchema,
@@ -246,6 +247,27 @@ export const createMonitoringApp: CreateMonitoringApp = ({ store, clock, ids }) 
       const investee = await store.investees.insert({ id: ids.next('ivt'), ...data });
       await audit(session.userId, 'investee.created', 'investee', investee.id, { name: investee.name });
       return investee;
+    },
+
+    async createUser(session, input) {
+      requirePrudent(session);
+      const data = parseOrThrow(newUserSchema, input);
+      const issues: string[] = [];
+      let partyId: string | null = null;
+      if (data.role === 'prudent') {
+        if (data.partyId) issues.push('partyId: Prudent staff do not belong to a party');
+      } else if (!data.partyId) {
+        issues.push(`partyId: ${data.role === 'investor' ? 'An investor' : 'An investee'} user needs a party`);
+      } else {
+        const party = data.role === 'investor' ? await store.investors.get(data.partyId) : await store.investees.get(data.partyId);
+        if (!party) issues.push(`partyId: Unknown ${data.role} "${data.partyId}"`);
+        partyId = data.partyId;
+      }
+      if ((await store.users.where({ email: data.email })).length > 0) issues.push('email: That email already has a login');
+      if (issues.length > 0) throw new ValidationError('Invalid user', issues);
+      const user = await store.users.insert({ id: ids.next('u'), email: data.email, name: data.name, role: data.role, partyId });
+      await audit(session.userId, 'user.created', 'user', user.id, { email: user.email, role: user.role, partyId });
+      return user;
     },
 
     async createTransaction(session, input) {

@@ -3,6 +3,7 @@ import { ChartCard } from '@/components/charts/ChartCard';
 import { CHART_COLORS } from '@/components/charts/palette';
 import { CardShell } from '@/components/portal/CardShell';
 import { Badge } from '@/components/ui/badge';
+import { Breadcrumbs } from '@/components/ui/breadcrumbs';
 import { Container } from '@/components/ui/container';
 import { COMMODITIES, latestPrices, monthlyPriceSeries, monthsEndingAt } from '@/lib/domain/market-series';
 import { MONTH_LABELS } from '@/lib/domain/timeline';
@@ -73,9 +74,12 @@ export default async function InvestorMarket() {
   return (
     <>
       <Container>
+        <div className="flex flex-col gap-6">
+        <Breadcrumbs home={{ href: '/investor', label: 'Portfolio' }} items={[{ label: 'Market' }]} />
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold leading-8 text-neutral-900 sm:text-[30px] sm:leading-[38px]">Market</h1>
           <p className="text-base text-neutral-600">The prices behind your exposure figures. Quotes are pulled every six hours and converted to naira at the stored USD/NGN rate.</p>
+        </div>
         </div>
       </Container>
 

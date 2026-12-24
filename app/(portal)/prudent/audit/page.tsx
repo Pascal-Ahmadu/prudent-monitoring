@@ -3,11 +3,13 @@ import Link from 'next/link';
 import { ArrowDownTrayIcon, MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/20/solid';
 import { ClipboardDocumentListIcon } from '@heroicons/react/24/outline';
 import type { AuditEntry } from '@/lib/domain/types';
+import { FilterPanel, type FilterGroup } from '@/components/portal/FilterPanel';
 import { ListTableCard, TextWithSupport, type ListColumn, type ListRow } from '@/components/portal/ListTableCard';
 import { applySort } from '@/components/portal/sort';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge, type Tone } from '@/components/ui/badge';
 import { ButtonLink } from '@/components/ui/button';
+import { Breadcrumbs } from '@/components/ui/breadcrumbs';
 import { Container } from '@/components/ui/container';
 import { DateRangeButton } from '@/components/ui/date-range';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -69,6 +71,7 @@ const ACTION_TONE: Record<string, Tone> = {
 
 type Search = Record<string, string | string[] | undefined>;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
+const many = (v: string | string[] | undefined) => (Array.isArray(v) ? v : v ? [v] : []).flatMap((x) => x.split(',')).map((x) => x.trim()).filter(Boolean);
 const isoDate = (v: string) => (/^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
 
 interface AuditQuery {
@@ -76,6 +79,8 @@ interface AuditQuery {
   q: string;
   from: string;
   to: string;
+  actor: string[];
+  investee: string[];
   page: number;
 }
 
@@ -86,6 +91,8 @@ function href(q: Partial<AuditQuery>, base: AuditQuery): string {
   if (full.q) p.set('q', full.q);
   if (full.from) p.set('from', full.from);
   if (full.to) p.set('to', full.to);
+  for (const v of full.actor) p.append('actor', v);
+  for (const v of full.investee) p.append('investee', v);
   if (full.page > 1) p.set('page', String(full.page));
   const qs = p.toString();
   return qs ? `${BASE}?${qs}` : BASE;
@@ -128,6 +135,8 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
     q: first(sp.q).trim(),
     from: isoDate(first(sp.from)),
     to: isoDate(first(sp.to)),
+    actor: many(sp.actor),
+    investee: many(sp.investee),
     page: Math.max(1, Number.parseInt(first(sp.page) || '1', 10) || 1),
   };
 
@@ -159,6 +168,8 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
     const day = e.at.slice(0, 10);
     if (query.from && day < query.from) return false;
     if (query.to && day > query.to) return false;
+    if (query.actor.length && !query.actor.includes(e.actorUserId)) return false;
+    if (query.investee.length && !query.investee.includes(transactionFor(e)?.transaction.investeeId ?? '')) return false;
     if (!q) return true;
     const v = transactionFor(e);
     const hay = `${ACTION_LABEL[e.action] ?? e.action} ${describe(e)} ${actorFor(e).name} ${v?.investee.name ?? ''} ${v?.investor.name ?? ''}`.toLowerCase();
@@ -215,18 +226,31 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
     };
   });
 
+  const actorOptions = [...new Set(entries.map((e) => e.actorUserId))].map((id) => ({ value: id, label: id === 'system' ? 'System (scheduled)' : (userById.get(id)?.name ?? id), count: entries.filter((e) => e.actorUserId === id).length }));
+  const investeeOptions = [...new Map(views.map((v) => [v.transaction.investeeId, v.investee.name])).entries()].map(([value, label]) => ({ value, label }));
+  const groups: FilterGroup[] = [
+    { key: 'actor', label: 'Actor', type: 'checkbox', selected: query.actor, options: actorOptions },
+    { key: 'investee', label: 'Investee', type: 'checkbox', selected: query.investee, options: investeeOptions },
+  ];
   const chips: { label: string; href: string }[] = [];
   if (query.from || query.to) chips.push({ label: [query.from, query.to].filter(Boolean).join(' to '), href: href({ from: '', to: '', page: 1 }, query) });
+  for (const a of query.actor) chips.push({ label: actorOptions.find((o) => o.value === a)?.label ?? a, href: href({ actor: query.actor.filter((x) => x !== a), page: 1 }, query) });
+  for (const i of query.investee) chips.push({ label: investeeOptions.find((o) => o.value === i)?.label ?? i, href: href({ investee: query.investee.filter((x) => x !== i), page: 1 }, query) });
   if (query.q) chips.push({ label: `“${query.q}”`, href: href({ q: '', page: 1 }, query) });
   const hasFilters = chips.length > 0 || query.tab;
   const carried: Record<string, string> = {};
   if (query.tab) carried.tab = query.tab;
   if (query.q) carried.q = query.q;
+  if (query.actor.length) carried.actor = query.actor.join(',');
+  if (query.investee.length) carried.investee = query.investee.join(',');
+  const filterHidden: Record<string, string> = { ...(query.tab ? { tab: query.tab } : {}), ...(query.q ? { q: query.q } : {}), ...(query.from ? { from: query.from } : {}), ...(query.to ? { to: query.to } : {}) };
+  const clearHref = href({ q: '', from: '', to: '', actor: [], investee: [], page: 1 }, query);
 
   return (
     <>
       <Container>
         <div className="flex flex-col gap-6">
+          <Breadcrumbs home={{ href: '/prudent', label: 'Dashboard' }} items={[{ label: 'Audit log' }]} />
           <div className="flex flex-wrap items-start justify-between gap-5">
             <div className="flex flex-col gap-1">
               <h1 className="text-2xl font-semibold leading-8 text-neutral-900 sm:text-[30px] sm:leading-[38px]">Audit log</h1>
@@ -249,6 +273,12 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
                 {query.tab ? <input type="hidden" name="tab" value={query.tab} /> : null}
                 {query.from ? <input type="hidden" name="from" value={query.from} /> : null}
                 {query.to ? <input type="hidden" name="to" value={query.to} /> : null}
+                {query.actor.map((x) => (
+                  <input key={`a-${x}`} type="hidden" name="actor" value={x} />
+                ))}
+                {query.investee.map((x) => (
+                  <input key={`i-${x}`} type="hidden" name="investee" value={x} />
+                ))}
                 <label className="relative block">
                   <span className="sr-only">Search the audit log</span>
                   <MagnifyingGlassIcon className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-neutral-500" aria-hidden />
@@ -261,7 +291,10 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
                   />
                 </label>
               </form>
-              <DateRangeButton action={BASE} from={query.from} to={query.to} hidden={carried} className="w-full sm:w-[240px]" />
+              <div className="flex items-center gap-3">
+                <DateRangeButton action={BASE} from={query.from} to={query.to} hidden={carried} className="w-full sm:w-[240px]" />
+                <FilterPanel basePath={BASE} hidden={filterHidden} groups={groups} clearHref={clearHref} />
+              </div>
             </div>
             {chips.length > 0 ? (
               <div className="flex flex-wrap items-center gap-3">

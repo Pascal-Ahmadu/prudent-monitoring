@@ -28,6 +28,8 @@ export interface AuthService {
   authenticate(token: string | null | undefined): Promise<Session | null>;
   logout(token: string): Promise<void>;
   setPassword(userId: string, password: string): Promise<void>;
+  /** Expires every session of the user except the one holding `keepToken` (e.g. after a password change). */
+  revokeOtherSessions(userId: string, keepToken: string | null | undefined): Promise<number>;
 }
 
 const DEFAULT_TTL_HOURS = 12;
@@ -84,6 +86,14 @@ export function createAuthService({ store, clock, ttlHours = DEFAULT_TTL_HOURS, 
       const passwordHash = await hashPassword(password);
       if (await store.credentials.get(userId)) await store.credentials.update(userId, { passwordHash });
       else await store.credentials.insert({ id: userId, passwordHash });
+    },
+
+    async revokeOtherSessions(userId, keepToken) {
+      const keep = keepToken ? await tokenId(keepToken) : null;
+      const now = clock.now();
+      const live = (await store.sessions.where({ userId })).filter((row) => row.id !== keep && row.expiresAt > now);
+      await Promise.all(live.map((row) => store.sessions.update(row.id, { expiresAt: now })));
+      return live.length;
     },
   };
 }

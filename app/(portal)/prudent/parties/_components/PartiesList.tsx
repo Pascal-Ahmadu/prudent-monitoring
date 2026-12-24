@@ -6,6 +6,7 @@ import { applySort } from '@/components/portal/sort';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { ButtonLink } from '@/components/ui/button';
+import { Breadcrumbs } from '@/components/ui/breadcrumbs';
 import { Container } from '@/components/ui/container';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Tabs } from '@/components/ui/tabs';
@@ -13,6 +14,7 @@ import { getServices } from '@/lib/server/context';
 import { requireSession } from '@/lib/server/session';
 import { formatNairaCompact } from '@/lib/utils/money';
 import { AddPartyModal } from './AddPartyModal';
+import { AddUserModal } from './AddUserModal';
 
 const PAGE_SIZE = 10;
 export type Kind = 'investees' | 'investors';
@@ -46,6 +48,7 @@ interface PartyRow {
   outstandingKobo: number;
   openAlerts: number;
   users: number;
+  userEmails: string[];
 }
 
 /**
@@ -72,6 +75,7 @@ export async function PartiesList({ kind, searchParams }: { kind: Kind; searchPa
       outstandingKobo: mine.reduce((s, v) => s + v.metrics.outstandingPrincipalKobo, 0),
       openAlerts: mine.reduce((s, v) => s + v.alerts.filter((a) => a.status !== 'resolved').length, 0),
       users: users.filter((u) => u.partyId === id).length,
+      userEmails: users.filter((u) => u.partyId === id).map((u) => u.email),
     };
   };
   const all: PartyRow[] =
@@ -97,7 +101,7 @@ export async function PartiesList({ kind, searchParams }: { kind: Kind; searchPa
     { key: 'deployed', header: 'Capital deployed', align: 'right' },
     { key: 'outstanding', header: 'Outstanding', align: 'right' },
     { key: 'alerts', header: 'Open alerts' },
-    { key: 'users', header: 'Portal users', align: 'right' },
+    { key: 'users', header: 'Portal users', align: 'right', className: 'w-[260px]' },
   ];
   const rows: ListRow[] = pageRows.map((r) => ({
     id: r.id,
@@ -126,8 +130,17 @@ export async function PartiesList({ kind, searchParams }: { kind: Kind; searchPa
           Clear
         </Badge>
       ),
-      <span key="u" className={`tabular-nums ${r.users === 0 ? 'text-neutral-400' : 'text-neutral-600'}`}>
-        {r.users}
+      <span key="u" className="flex items-center justify-end gap-3 whitespace-nowrap">
+        <span className="flex flex-col items-end">
+          <span className={`tabular-nums ${r.users === 0 ? 'text-neutral-400' : 'text-neutral-900'}`}>{r.users}</span>
+          {r.userEmails[0] ? (
+            <span className="max-w-[160px] truncate text-xs text-neutral-500" title={r.userEmails.join(', ')}>
+              {r.userEmails[0]}
+              {r.userEmails.length > 1 ? ` +${r.userEmails.length - 1}` : ''}
+            </span>
+          ) : null}
+        </span>
+        <AddUserModal role={kind === 'investees' ? 'investee' : 'investor'} partyId={r.id} partyName={r.name} />
       </span>,
     ],
   }));
@@ -138,6 +151,7 @@ export async function PartiesList({ kind, searchParams }: { kind: Kind; searchPa
     <>
       <Container>
         <div className="flex flex-col gap-6">
+          <Breadcrumbs home={{ href: '/prudent', label: 'Dashboard' }} items={[{ label: 'Parties', href: '/prudent/parties' }, { label: kind === 'investees' ? 'Investees' : 'Investors' }]} />
           <div className="flex flex-wrap items-start justify-between gap-5">
             <div className="flex flex-col gap-1">
               <h1 className="text-2xl font-semibold leading-8 text-neutral-900 sm:text-[30px] sm:leading-[38px]">{kind === 'investees' ? 'Investees' : 'Investors'}</h1>

@@ -49,6 +49,11 @@ export class World {
     return this.session('Prudent');
   }
 
+  /** Registers a session for a user created during a scenario, keyed by email. */
+  addUser(user: { id: string; email: string; role: Session['role']; partyId: string | null }): void {
+    this.sessions.set(user.email, { userId: user.id, role: user.role, partyId: user.partyId });
+  }
+
   session(actor: string): Session {
     const s = this.sessions.get(actor);
     if (!s) throw new Error(`Unknown actor "${actor}"`);

@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeftIcon, PaperClipIcon } from '@heroicons/react/20/solid';
+import { PaperClipIcon } from '@heroicons/react/20/solid';
 import { BanknotesIcon, BellAlertIcon, ChartBarIcon, DocumentTextIcon, ScaleIcon } from '@heroicons/react/24/outline';
 import { NotFoundError } from '@/lib/app/contract';
 import type { ReportEvent } from '@/lib/domain/types';
@@ -17,6 +16,7 @@ import { RepaymentList } from '@/components/portal/RepaymentList';
 import { applySort } from '@/components/portal/sort';
 import { Badge, toneFor } from '@/components/ui/badge';
 import { ButtonLink } from '@/components/ui/button';
+import { Breadcrumbs } from '@/components/ui/breadcrumbs';
 import { Container } from '@/components/ui/container';
 import { EmptyState } from '@/components/ui/empty-state';
 import { KpiCard } from '@/components/ui/kpi-card';
@@ -146,10 +146,7 @@ export default async function TransactionPage({ params, searchParams }: { params
     <>
       <Container>
         <div className="flex flex-col gap-6">
-          <Link href="/prudent/transactions" className="inline-flex items-center gap-1 text-sm font-semibold text-neutral-600 hover:text-neutral-900">
-            <ArrowLeftIcon className="h-4 w-4" aria-hidden />
-            Transactions
-          </Link>
+          <Breadcrumbs home={{ href: '/prudent', label: 'Dashboard' }} items={[{ label: 'Transactions', href: '/prudent/transactions' }, { label: view.investee.name }]} />
           <div className="flex flex-wrap items-start justify-between gap-5">
             <div className="flex flex-col gap-1">
               <div className="flex flex-wrap items-center gap-3">

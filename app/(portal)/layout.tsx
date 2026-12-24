@@ -79,7 +79,7 @@ export default async function PortalLayout({ children }: LayoutProps<'/'>) {
     severity: a.severity,
     status: a.status as 'open' | 'acknowledged',
     at: a.createdAt,
-    href: session.role === 'prudent' ? `/prudent/transactions/${a.transactionId}` : ALERTS_PATH[session.role],
+    href: `/${session.role}/transactions/${a.transactionId}`,
   }));
   const items = NAV[session.role];
   const name = user?.name ?? session.userId;

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { AdjustmentsHorizontalIcon, ArrowDownTrayIcon, MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/20/solid';
+import { ArrowDownTrayIcon, MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/20/solid';
 import { BellAlertIcon } from '@heroicons/react/24/outline';
 import type { AlertSeverity, AlertStatus } from '@/lib/domain/types';
 import { ListTableCard, TextWithSupport, type ListColumn, type ListRow } from '@/components/portal/ListTableCard';
@@ -8,9 +8,10 @@ import { applySort } from '@/components/portal/sort';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge, toneFor } from '@/components/ui/badge';
 import { ButtonLink } from '@/components/ui/button';
+import { Breadcrumbs } from '@/components/ui/breadcrumbs';
 import { Container } from '@/components/ui/container';
 import { EmptyState } from '@/components/ui/empty-state';
-import { SelectField } from '@/components/ui/select';
+import { FilterPanel, type FilterGroup } from '@/components/portal/FilterPanel';
 import { Tabs } from '@/components/ui/tabs';
 import { getServices } from '@/lib/server/context';
 import { requireSession } from '@/lib/server/session';
@@ -29,17 +30,18 @@ const STATUS_TABS: { key: '' | AlertStatus; label: string }[] = [
   { key: 'resolved', label: 'Resolved' },
 ];
 const SEVERITIES: AlertSeverity[] = ['high', 'medium', 'low'];
-const SEVERITY_OPTIONS = [{ value: '', label: 'Any severity' }, ...SEVERITIES.map((s) => ({ value: s, label: titleCase(s) }))];
-const RULE_OPTIONS = [{ value: '', label: 'Any rule' }, ...Object.entries(RULE_LABEL).map(([value, label]) => ({ value, label }))];
 
 type Search = Record<string, string | string[] | undefined>;
 const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
+const many = (v: string | string[] | undefined) => (Array.isArray(v) ? v : v ? [v] : []).flatMap((x) => x.split(',')).map((x) => x.trim()).filter(Boolean);
 
 interface AlertQuery {
   tab: '' | AlertStatus;
   q: string;
-  severity: string;
-  rule: string;
+  severity: string[];
+  rule: string[];
+  investee: string[];
+  investor: string[];
   page: number;
 }
 
@@ -48,8 +50,10 @@ function href(q: Partial<AlertQuery>, base: AlertQuery): string {
   const p = new URLSearchParams();
   if (full.tab) p.set('tab', full.tab);
   if (full.q) p.set('q', full.q);
-  if (full.severity) p.set('severity', full.severity);
-  if (full.rule) p.set('rule', full.rule);
+  for (const v of full.severity) p.append('severity', v);
+  for (const v of full.rule) p.append('rule', v);
+  for (const v of full.investee) p.append('investee', v);
+  for (const v of full.investor) p.append('investor', v);
   if (full.page > 1) p.set('page', String(full.page));
   const qs = p.toString();
   return qs ? `${BASE}?${qs}` : BASE;
@@ -68,8 +72,10 @@ export default async function AlertsPage({ searchParams }: { searchParams: Promi
   const query: AlertQuery = {
     tab: STATUS_TABS.some((t) => t.key === rawTab) ? (rawTab as AlertQuery['tab']) : '',
     q: first(sp.q).trim(),
-    severity: SEVERITIES.includes(first(sp.severity) as AlertSeverity) ? first(sp.severity) : '',
-    rule: first(sp.rule) in RULE_LABEL ? first(sp.rule) : '',
+    severity: many(sp.severity).filter((x) => SEVERITIES.includes(x as AlertSeverity)),
+    rule: many(sp.rule).filter((x) => x in RULE_LABEL),
+    investee: many(sp.investee),
+    investor: many(sp.investor),
     page: Math.max(1, Number.parseInt(first(sp.page) || '1', 10) || 1),
   };
 
@@ -80,8 +86,10 @@ export default async function AlertsPage({ searchParams }: { searchParams: Promi
   const q = query.q.toLowerCase();
   const base = alerts.filter((a) => {
     const v = txn.get(a.transactionId);
-    if (query.severity && a.severity !== query.severity) return false;
-    if (query.rule && a.rule !== query.rule) return false;
+    if (query.severity.length && !query.severity.includes(a.severity)) return false;
+    if (query.rule.length && !query.rule.includes(a.rule)) return false;
+    if (query.investee.length && !(v && query.investee.includes(v.transaction.investeeId))) return false;
+    if (query.investor.length && !(v && query.investor.includes(v.transaction.investorId))) return false;
     if (q && !`${a.message} ${RULE_LABEL[a.rule] ?? a.rule} ${v?.investee.name ?? ''} ${v?.investor.name ?? ''}`.toLowerCase().includes(q)) return false;
     return true;
   });
@@ -142,16 +150,34 @@ export default async function AlertsPage({ searchParams }: { searchParams: Promi
     };
   });
 
-  const chips: { label: string; href: string }[] = [];
-  if (query.severity) chips.push({ label: `${titleCase(query.severity)} severity`, href: href({ severity: '', page: 1 }, query) });
-  if (query.rule) chips.push({ label: RULE_LABEL[query.rule] ?? query.rule, href: href({ rule: '', page: 1 }, query) });
-  if (query.q) chips.push({ label: `“${query.q}”`, href: href({ q: '', page: 1 }, query) });
+  const parties = [...new Map(views.map((v) => [v.transaction.investeeId, v.investee.name])).entries()];
+  const investorsSeen = [...new Map(views.map((v) => [v.transaction.investorId, v.investor.name])).entries()];
+  const countBy = (pick: (a: (typeof alerts)[number]) => string | undefined) => alerts.reduce<Record<string, number>>((acc, a) => { const k = pick(a); if (k) acc[k] = (acc[k] ?? 0) + 1; return acc; }, {});
+  const bySeverity = countBy((a) => a.severity);
+  const byRule = countBy((a) => a.rule);
+  const byInvestee = countBy((a) => txn.get(a.transactionId)?.transaction.investeeId);
+  const byInvestor = countBy((a) => txn.get(a.transactionId)?.transaction.investorId);
+  const groups: FilterGroup[] = [
+    { key: 'severity', label: 'Severity', type: 'checkbox', selected: query.severity, options: SEVERITIES.map((s) => ({ value: s, label: titleCase(s), count: bySeverity[s] ?? 0 })) },
+    { key: 'rule', label: 'Rule', type: 'checkbox', selected: query.rule, options: Object.entries(RULE_LABEL).map(([value, label]) => ({ value, label, count: byRule[value] ?? 0 })) },
+    { key: 'investee', label: 'Investee', type: 'checkbox', selected: query.investee, options: parties.map(([value, label]) => ({ value, label, count: byInvestee[value] ?? 0 })) },
+    { key: 'investor', label: 'Investor', type: 'checkbox', selected: query.investor, options: investorsSeen.map(([value, label]) => ({ value, label, count: byInvestor[value] ?? 0 })) },
+  ];
+  const chips: { label: string; href: string }[] = [
+    ...query.severity.map((x) => ({ label: `${titleCase(x)} severity`, href: href({ severity: query.severity.filter((y) => y !== x), page: 1 }, query) })),
+    ...query.rule.map((x) => ({ label: RULE_LABEL[x] ?? x, href: href({ rule: query.rule.filter((y) => y !== x), page: 1 }, query) })),
+    ...query.investee.map((x) => ({ label: parties.find(([id]) => id === x)?.[1] ?? x, href: href({ investee: query.investee.filter((y) => y !== x), page: 1 }, query) })),
+    ...query.investor.map((x) => ({ label: investorsSeen.find(([id]) => id === x)?.[1] ?? x, href: href({ investor: query.investor.filter((y) => y !== x), page: 1 }, query) })),
+    ...(query.q ? [{ label: `“${query.q}”`, href: href({ q: '', page: 1 }, query) }] : []),
+  ];
   const hasFilters = chips.length > 0 || query.tab;
+  const clearHref = href({ q: '', severity: [], rule: [], investee: [], investor: [], page: 1 }, query);
 
   return (
     <>
       <Container>
         <div className="flex flex-col gap-6">
+          <Breadcrumbs home={{ href: '/prudent', label: 'Dashboard' }} items={[{ label: 'Alerts' }]} />
           <div className="flex flex-wrap items-start justify-between gap-5">
             <div className="flex flex-col gap-1">
               <h1 className="text-2xl font-semibold leading-8 text-neutral-900 sm:text-[30px] sm:leading-[38px]">Alerts</h1>
@@ -179,8 +205,18 @@ export default async function AlertsPage({ searchParams }: { searchParams: Promi
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
               <form method="get" action={BASE} role="search" className="w-full sm:w-[400px]">
                 {query.tab ? <input type="hidden" name="tab" value={query.tab} /> : null}
-                {query.severity ? <input type="hidden" name="severity" value={query.severity} /> : null}
-                {query.rule ? <input type="hidden" name="rule" value={query.rule} /> : null}
+                {query.severity.map((x) => (
+                  <input key={`s-${x}`} type="hidden" name="severity" value={x} />
+                ))}
+                {query.rule.map((x) => (
+                  <input key={`r-${x}`} type="hidden" name="rule" value={x} />
+                ))}
+                {query.investee.map((x) => (
+                  <input key={`i-${x}`} type="hidden" name="investee" value={x} />
+                ))}
+                {query.investor.map((x) => (
+                  <input key={`v-${x}`} type="hidden" name="investor" value={x} />
+                ))}
                 <label className="relative block">
                   <span className="sr-only">Search alerts</span>
                   <MagnifyingGlassIcon className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-neutral-500" aria-hidden />
@@ -193,21 +229,7 @@ export default async function AlertsPage({ searchParams }: { searchParams: Promi
                   />
                 </label>
               </form>
-              <details className="relative">
-                <summary className="inline-flex h-10 cursor-pointer list-none items-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 text-sm font-semibold text-neutral-700 shadow-xs hover:bg-neutral-50 [&::-webkit-details-marker]:hidden">
-                  <AdjustmentsHorizontalIcon className="h-5 w-5 text-neutral-700" aria-hidden />
-                  Filters
-                </summary>
-                <form method="get" action={BASE} className="absolute right-0 top-12 z-20 flex w-72 flex-col gap-4 rounded-lg border border-neutral-200 bg-white p-4 shadow-lg">
-                  {query.tab ? <input type="hidden" name="tab" value={query.tab} /> : null}
-                  {query.q ? <input type="hidden" name="q" value={query.q} /> : null}
-                  <SelectField id="filter-severity" name="severity" label="Severity" size="sm" options={SEVERITY_OPTIONS} defaultValue={query.severity} />
-                  <SelectField id="filter-rule" name="rule" label="Rule" size="sm" options={RULE_OPTIONS} defaultValue={query.rule} />
-                  <button type="submit" className="h-10 rounded-lg border border-brand-600 bg-brand-600 px-4 text-sm font-semibold text-white shadow-xs hover:bg-brand-700">
-                    Apply
-                  </button>
-                </form>
-              </details>
+              <FilterPanel basePath={BASE} hidden={{ ...(query.tab ? { tab: query.tab } : {}), ...(query.q ? { q: query.q } : {}) }} groups={groups} clearHref={clearHref} />
             </div>
             {chips.length > 0 ? (
               <div className="flex flex-wrap items-center gap-3">

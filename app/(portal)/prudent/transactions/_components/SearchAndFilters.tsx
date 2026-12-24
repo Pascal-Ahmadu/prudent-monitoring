@@ -1,100 +1,50 @@
 import Link from 'next/link';
-import { AdjustmentsHorizontalIcon, MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/20/solid';
+import { MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/20/solid';
+import { FilterPanel, type FilterGroup } from '@/components/portal/FilterPanel';
 import { DateRangeButton } from '@/components/ui/date-range';
-import { SelectField } from '@/components/ui/select';
-import { COMMODITY_LABEL, formatDate } from '@/lib/utils/format';
+import { carried, type ListQuery } from '../_lib/query';
 
-export type ListView = 'transactions' | 'reports' | 'repayments';
+export type { ListQuery, ListView } from '../_lib/query';
+export { DEFAULT_QUERY, listHref } from '../_lib/query';
 
-export interface ListQuery {
-  view: ListView;
-  q: string;
-  from: string;
-  to: string;
-  commodity: string;
-  alerts: 'all' | 'open';
-  /** Status tab inside the current view; '' is "All". */
-  tab: string;
-  page: number;
-}
-
-export const DEFAULT_QUERY: ListQuery = { view: 'transactions', q: '', from: '', to: '', commodity: '', alerts: 'all', tab: '', page: 1 };
-
-const COMMODITY_OPTIONS = [{ value: '', label: 'All commodities' }, ...Object.entries(COMMODITY_LABEL).map(([value, label]) => ({ value, label }))];
-const ALERT_OPTIONS = [
-  { value: 'all', label: 'All transactions' },
-  { value: 'open', label: 'With open alerts' },
-];
-
-/** URL for a query; defaults are omitted so the canonical list is a clean path. */
-export function listHref(basePath: string, q: Partial<ListQuery>): string {
-  const full = { ...DEFAULT_QUERY, ...q };
-  const p = new URLSearchParams();
-  if (full.view !== 'transactions') p.set('view', full.view);
-  if (full.q) p.set('q', full.q);
-  if (full.from) p.set('from', full.from);
-  if (full.to) p.set('to', full.to);
-  if (full.commodity) p.set('commodity', full.commodity);
-  if (full.alerts !== 'all') p.set('alerts', full.alerts);
-  if (full.tab) p.set('tab', full.tab);
-  if (full.page > 1) p.set('page', String(full.page));
-  const qs = p.toString();
-  return qs ? `${basePath}?${qs}` : basePath;
-}
-
-/** Every other query value, so a GET form can carry it along. */
-function carried(query: ListQuery, except: (keyof ListQuery)[]): Record<string, string> {
-  return Object.fromEntries(queryEntries(query).filter(([k, v]) => v && !except.includes(k)));
-}
-
-/** Hidden inputs that carry every other query value through a GET form. */
-function Carry({ query, except }: { query: ListQuery; except: (keyof ListQuery)[] }) {
-  return (
-    <>
-      {Object.entries(carried(query, except)).map(([k, v]) => (
-        <input key={k} type="hidden" name={k} value={v} />
-      ))}
-    </>
-  );
-}
-
-function queryEntries(query: ListQuery): [keyof ListQuery, string][] {
-  return [
-    ['view', query.view === 'transactions' ? '' : query.view],
-    ['q', query.q],
-    ['from', query.from],
-    ['to', query.to],
-    ['commodity', query.commodity],
-    ['alerts', query.alerts === 'all' ? '' : query.alerts],
-    ['tab', query.tab],
-  ];
+export interface Chip {
+  label: string;
+  href: string;
 }
 
 /**
- * "Search and filters" row per spec: a 400px search input (44px, neutral-300
- * border, 20px neutral-500 icon, text md placeholder) on the left; on the
- * right a 240px date-range button (calendar icon, text sm semibold
- * neutral-700) opening a range calendar, and a 103px "Filters" button, both 40px secondary buttons
- * with 12px between them. Everything is a GET form so the URL is the state.
- * Active filters show as removable chips underneath.
+ * "Search and filters" row per spec: a 400px search input on the left; on
+ * the right the 240px date-range button and the CRM-style Filters panel
+ * (multi-select parties and commodities, alert state, capital range). The
+ * applied filters show as removable chips underneath. Everything is a GET
+ * form so the URL is the state.
  */
-export function SearchAndFilters({ query, basePath, searchPlaceholder }: { query: ListQuery; basePath: string; searchPlaceholder: string }) {
-  const chips: { label: string; href: string }[] = [];
-  if (query.from || query.to) {
-    chips.push({ label: rangeLabel(query.from, query.to), href: listHref(basePath, { ...query, from: '', to: '', page: 1 }) });
-  }
-  if (query.commodity) chips.push({ label: COMMODITY_LABEL[query.commodity] ?? query.commodity, href: listHref(basePath, { ...query, commodity: '', page: 1 }) });
-  if (query.alerts === 'open') chips.push({ label: 'Open alerts', href: listHref(basePath, { ...query, alerts: 'all', page: 1 }) });
-  if (query.q) chips.push({ label: `“${query.q}”`, href: listHref(basePath, { ...query, q: '', page: 1 }) });
-
-  const secondaryBtn =
-    'inline-flex h-10 cursor-pointer list-none items-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 text-sm font-semibold text-neutral-700 shadow-xs hover:bg-neutral-50 [&::-webkit-details-marker]:hidden';
+export function SearchAndFilters({
+  query,
+  basePath,
+  searchPlaceholder,
+  groups,
+  chips,
+  clearHref,
+}: {
+  query: ListQuery;
+  basePath: string;
+  searchPlaceholder: string;
+  groups: FilterGroup[];
+  chips: Chip[];
+  clearHref: string;
+}) {
+  const searchHidden = carried(query, ['q', 'page']);
+  const dateHidden = carried(query, ['from', 'to', 'page']);
+  const filterHidden = carried(query, ['investee', 'investor', 'commodity', 'alerts', 'min', 'max', 'page']);
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <form method="get" action={basePath} role="search" className="w-full sm:w-[400px]">
-          <Carry query={query} except={['q']} />
+          {Object.entries(searchHidden).map(([k, v]) => (
+            <input key={k} type="hidden" name={k} value={v} />
+          ))}
           <label className="relative block">
             <span className="sr-only">{searchPlaceholder}</span>
             <MagnifyingGlassIcon className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-neutral-500" aria-hidden />
@@ -109,42 +59,27 @@ export function SearchAndFilters({ query, basePath, searchPlaceholder }: { query
         </form>
 
         <div className="flex items-center gap-3">
-          <DateRangeButton action={basePath} from={query.from} to={query.to} hidden={carried(query, ['from', 'to'])} className="w-full sm:w-[240px]" />
-
-          <details className="relative">
-            <summary className={secondaryBtn}>
-              <AdjustmentsHorizontalIcon className="h-5 w-5 text-neutral-700" aria-hidden />
-              Filters
-            </summary>
-            <form method="get" action={basePath} className="absolute right-0 top-12 z-20 flex w-72 flex-col gap-4 rounded-lg border border-neutral-200 bg-white p-4 shadow-lg">
-              <Carry query={query} except={['commodity', 'alerts']} />
-              <SelectField id="filter-commodity" name="commodity" label="Commodity" size="sm" options={COMMODITY_OPTIONS} defaultValue={query.commodity} />
-              <SelectField id="filter-alerts" name="alerts" label="Alerts" size="sm" options={ALERT_OPTIONS} defaultValue={query.alerts} />
-              <button type="submit" className="h-10 rounded-lg border border-brand-600 bg-brand-600 px-4 text-sm font-semibold text-white shadow-xs hover:bg-brand-700">
-                Apply
-              </button>
-            </form>
-          </details>
+          <DateRangeButton action={basePath} from={query.from} to={query.to} hidden={dateHidden} className="w-full sm:w-[240px]" />
+          <FilterPanel basePath={basePath} hidden={filterHidden} groups={groups} clearHref={clearHref} />
         </div>
       </div>
 
       {chips.length > 0 ? (
         <div className="flex flex-wrap items-center gap-3">
           {chips.map((chip) => (
-            <Link key={chip.label} href={chip.href} className="inline-flex h-6 items-center gap-1 rounded-2xl bg-brand-50 py-0.5 pl-2.5 pr-2 text-sm font-medium text-brand-700 hover:bg-brand-100">
+            <Link key={chip.label + chip.href} href={chip.href} className="inline-flex h-6 items-center gap-1 rounded-2xl bg-brand-50 py-0.5 pl-2.5 pr-2 text-sm font-medium text-brand-700 hover:bg-brand-100">
               {chip.label}
               <XMarkIcon className="h-3 w-3 text-brand-500" aria-hidden />
               <span className="sr-only">(remove filter)</span>
             </Link>
           ))}
+          {chips.length > 1 ? (
+            <Link href={clearHref} className="text-sm font-semibold text-neutral-600 hover:text-neutral-900">
+              Clear all
+            </Link>
+          ) : null}
         </div>
       ) : null}
     </div>
   );
-}
-
-function rangeLabel(from: string, to: string): string {
-  if (from && to) return `${formatDate(from)} to ${formatDate(to)}`;
-  if (from) return `From ${formatDate(from)}`;
-  return `Until ${formatDate(to)}`;
 }
