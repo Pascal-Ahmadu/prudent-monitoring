@@ -41,7 +41,8 @@ export function HeaderActions({
 
   return (
     <div className="flex shrink-0 items-center gap-4">
-      {quickAction ? (
+      {/* The open search takes the quick action's room so the nav never gets squeezed. */}
+      {quickAction && !searching ? (
         <form action={quickAction.action}>
           <button
             type="submit"
