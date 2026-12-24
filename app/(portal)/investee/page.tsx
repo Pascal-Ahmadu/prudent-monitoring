@@ -1,33 +1,49 @@
 import type { Metadata } from 'next';
-import { requireSession } from '@/lib/server/session';
+import { UserGroupIcon } from '@heroicons/react/24/outline';
+import { CardShell } from '@/components/portal/CardShell';
+import { PortfolioDashboard } from '@/components/portal/PortfolioDashboard';
+import { Avatar } from '@/components/ui/avatar';
+import { EmptyState } from '@/components/ui/empty-state';
 import { getServices } from '@/lib/server/context';
-import { formatNairaCompact } from '@/lib/utils/money';
+import { requireSession } from '@/lib/server/session';
 
-export const metadata: Metadata = { title: 'Investee portal' };
+export const metadata: Metadata = { title: 'Overview' };
 
+/** Investee home: the shared portfolio dashboard over this investee's own transactions, plus who can see them. */
 export default async function InvesteeHome() {
   const session = await requireSession('investee');
-  const { app } = await getServices();
-  const dashboard = await app.getInvesteeDashboard(session);
+  const { app, store } = await getServices();
+  const [dashboard, snapshots, fxRates, user] = await Promise.all([app.getInvesteeDashboard(session), store.priceSnapshots.all(), store.fxRates.all(), store.users.get(session.userId)]);
+  const n = dashboard.transactions.length;
 
   return (
-    <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold text-neutral-900">{dashboard.investee.name}</h1>
-      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <Stat label="Transactions" value={String(dashboard.transactions.length)} />
-        <Stat label="Outstanding obligation" value={formatNairaCompact(dashboard.totalOutstandingKobo)} />
-        <Stat label="Open alerts" value={String(dashboard.openAlerts.length)} />
-        <Stat label="Investors with access" value={dashboard.investorsWithAccess.map((i) => i.name).join(', ') || 'None'} />
-      </dl>
-    </div>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl border border-neutral-200 bg-white p-5 shadow-xs">
-      <dt className="text-sm text-neutral-600">{label}</dt>
-      <dd className="mt-1 text-2xl font-semibold text-neutral-900">{value}</dd>
-    </div>
+    <PortfolioDashboard
+      firstName={(user?.name ?? 'there').split(/\s+/)[0]}
+      subtitle={`Here is how ${dashboard.investee.name}'s ${n} monitored transaction${n === 1 ? '' : 's'} stand`}
+      views={dashboard.transactions}
+      snapshots={snapshots}
+      fxRates={fxRates}
+      alertsHref="/investee/alerts"
+      counterparty="investor"
+      thirdRowNarrow={
+        <CardShell title="Who can see this" description="Investors with access to your transactions, granted by Prudent." className="lg:w-[282px] lg:shrink-0">
+          {dashboard.investorsWithAccess.length === 0 ? (
+            <EmptyState icon={UserGroupIcon} title="No investors yet" description="Prudent assigns an investor when a transaction is funded." />
+          ) : (
+            <ul className="divide-y divide-neutral-200">
+              {dashboard.investorsWithAccess.map((i) => (
+                <li key={i.id} className="flex items-center gap-3 px-5 py-3">
+                  <Avatar name={i.name} size={36} />
+                  <span className="flex flex-col">
+                    <span className="text-sm font-medium text-neutral-900">{i.name}</span>
+                    <span className="text-xs text-neutral-600">Sees published reports, metrics and alerts</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </CardShell>
+      }
+    />
   );
 }

@@ -5,6 +5,7 @@ import { ActivityGauge } from '@/components/charts/ActivityGauge';
 import { ChartCard } from '@/components/charts/ChartCard';
 import { CHART_COLORS } from '@/components/charts/palette';
 import { AlertList } from '@/components/portal/AlertList';
+import { CardShell } from '@/components/portal/CardShell';
 import { Greeting } from '@/components/portal/Greeting';
 import { ButtonLink } from '@/components/ui/button';
 import { Container } from '@/components/ui/container';
@@ -31,19 +32,6 @@ const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v
 const toMillions = (kobo: number) => kobo / 100 / 1_000_000;
 const monthLabel = (ym: string) => MONTH_LABELS[Number(ym.slice(5, 7)) - 1];
 const millions = (v: number) => `₦${v.toFixed(0)}m`;
-
-/** Shell shared by the non-chart cards so every row uses the same #FDFDFD / #DCDCDC card. */
-function CardShell({ title, description, children, className = '' }: { title: string; description: string; children: React.ReactNode; className?: string }) {
-  return (
-    <section className={`flex w-full flex-col rounded-lg border border-[#DCDCDC] bg-[#FDFDFD] ${className}`}>
-      <header className="flex flex-col gap-0.5 border-b border-[#DCDCDC] px-5 py-4">
-        <h2 className="text-xl font-bold leading-[30px] text-[#292929]">{title}</h2>
-        <p className="text-sm leading-5 text-[#525252]">{description}</p>
-      </header>
-      {children}
-    </section>
-  );
-}
 
 /**
  * Prudent dashboard. Every paired row follows the gauge row's proportion:
