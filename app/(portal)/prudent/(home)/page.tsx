@@ -17,9 +17,9 @@ import { getServices } from '@/lib/server/context';
 import { requireSession } from '@/lib/server/session';
 import { COMMODITY_LABEL, formatPercent } from '@/lib/utils/format';
 import { formatNairaCompact, koboToMillions, millionsLabel } from '@/lib/utils/money';
-import { buildHref, FiltersBar, type TransactionFilters } from './_components/FiltersBar';
-import { TransactionsTable } from './_components/TransactionsTable';
-import { AddTransactionModal } from './transactions/_components/AddTransactionModal';
+import { buildHref, FiltersBar, type TransactionFilters } from '../_components/FiltersBar';
+import { TransactionsTable } from '../_components/TransactionsTable';
+import { AddTransactionModal } from '../transactions/_components/AddTransactionModal';
 import { first, type Search } from '@/lib/utils/search-params';
 import { NARROW, ROW, WIDE } from '@/components/portal/layout';
 

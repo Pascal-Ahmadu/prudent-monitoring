@@ -1,7 +1,7 @@
 'use client';
 
 import type { ComponentType, ReactNode, SVGProps } from 'react';
-import { useEffect, useId } from 'react';
+import { useEffect, useId, useRef } from 'react';
 
 /**
  * Featured icon per spec: 48px circle, brand-100 fill with an 8px brand-50
@@ -51,6 +51,15 @@ export function Modal({
 }) {
   const titleId = useId();
   const descId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  // Put focus on the first field (or button) so keyboard users land inside the dialog.
+  useEffect(() => {
+    if (!open) return;
+    const focusFirst = () => panelRef.current?.querySelector<HTMLElement>('input:not([type=hidden]), textarea, [role=combobox], button:not([aria-label="Close dialog"])')?.focus();
+    const t = setTimeout(focusFirst, 0);
+    return () => clearTimeout(t);
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -72,6 +81,7 @@ export function Modal({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <button type="button" aria-label="Close dialog" onClick={onClose} className="absolute inset-0 bg-neutral-900/50 backdrop-blur-[2px]" />
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

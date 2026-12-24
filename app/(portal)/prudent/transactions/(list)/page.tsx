@@ -10,17 +10,17 @@ import { ButtonLink } from '@/components/ui/button';
 import { Breadcrumbs } from '@/components/ui/breadcrumbs';
 import { Container } from '@/components/ui/container';
 import { EmptyState } from '@/components/ui/empty-state';
-import { FormMessage } from '@/components/ui/form-message';
 import { Tabs } from '@/components/ui/tabs';
 import { getServices } from '@/lib/server/context';
 import { requireSession } from '@/lib/server/session';
 import { COMMODITY_LABEL, formatDate, formatPercent, formatVolume, titleCase } from '@/lib/utils/format';
 import { formatNaira, formatNairaCompact } from '@/lib/utils/money';
-import { AddTransactionModal } from './_components/AddTransactionModal';
-import { SearchAndFilters, type Chip } from './_components/SearchAndFilters';
-import { inRange, listHref, matchesTransaction, parseListQuery, type ListQuery, type ListView, type Search } from './_lib/query';
+import { AddTransactionModal } from '../_components/AddTransactionModal';
+import { SearchAndFilters, type Chip } from '../_components/SearchAndFilters';
+import { inRange, listHref, matchesTransaction, parseListQuery, type ListQuery, type ListView, type Search } from '../_lib/query';
 import type { FilterGroup } from '@/components/portal/FilterPanel';
 import { first } from '@/lib/utils/search-params';
+import { FlashToast } from '@/components/ui/action-feedback';
 
 export const metadata: Metadata = { title: 'Transactions' };
 
@@ -155,7 +155,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
       <Container>
         <div className="flex flex-col gap-6">
           {createdId && views.some((v) => v.transaction.id === createdId) ? (
-            <FormMessage tone="success" message={`Transaction for ${views.find((v) => v.transaction.id === createdId)?.investee.name} added. Monitoring starts now.`} />
+            <FlashToast title="Transaction added" description={`${views.find((v) => v.transaction.id === createdId)?.investee.name}: monitoring starts now.`} />
           ) : null}
           <SearchAndFilters query={query} basePath={BASE} searchPlaceholder={built.searchPlaceholder} groups={groups} chips={chips} clearHref={clearHref} />
           <ListTableCard

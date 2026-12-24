@@ -10,6 +10,7 @@ import { Modal } from '@/components/ui/modal';
 import type { ActionState } from '@/lib/server/actions';
 import { createInvesteeAction, createInvestorAction } from '@/app/(portal)/prudent/actions';
 import { humanizeFieldError } from '@/lib/utils/form-errors';
+import { ActionFeedback } from '@/components/ui/action-feedback';
 
 
 /**
@@ -110,7 +111,7 @@ export function AddPartyModal({ kind, size = 'md' }: { kind: 'investee' | 'inves
             <PlusIcon className="h-5 w-5" aria-hidden />
             Add another
           </button>
-          {!pending && fresh && state.ok === false && !errors ? <FormMessage message={state.message} issues={state.issues} /> : null}
+          <ActionFeedback state={state} pending={pending} />
           {!pending && succeeded ? <FormMessage tone="success" message={state.message} /> : null}
         </form>
       </Modal>

@@ -5,6 +5,7 @@ import { CheckCircleIcon } from '@heroicons/react/24/outline';
 import { ConfirmButton } from '@/components/ui/confirm';
 import type { ActionState } from '@/lib/server/actions';
 import { completeMilestoneAction } from '../../actions';
+import { ActionFeedback } from '@/components/ui/action-feedback';
 
 /** "Mark done" for a pending milestone, behind a confirmation; clears any overdue alert on the next risk check. */
 export function MilestoneActions({ milestoneId, transactionId, title }: { milestoneId: string; transactionId: string; title: string }) {
@@ -23,11 +24,7 @@ export function MilestoneActions({ milestoneId, transactionId, title }: { milest
       >
         {pending ? 'Saving…' : 'Mark done'}
       </ConfirmButton>
-      {state.ok === false ? (
-        <p role="alert" className="text-xs text-error-600">
-          {state.message}
-        </p>
-      ) : null}
+      <ActionFeedback state={state} pending={pending} successTitle="Milestone marked done" />
     </div>
   );
 }

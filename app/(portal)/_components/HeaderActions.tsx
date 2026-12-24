@@ -1,17 +1,19 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState } from 'react';
+import { useActionState, useEffect, useRef, useState } from 'react';
 import { BoltIcon, Cog6ToothIcon, MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { ConfirmButton } from '@/components/ui/confirm';
 import { NotificationsMenu, type Notification } from './NotificationsMenu';
+import { ActionFeedback } from '@/components/ui/action-feedback';
+import type { ActionState } from '@/lib/server/actions';
 
 export interface QuickAction {
   label: string;
   /** What the confirmation explains before the action runs. */
   confirmText: string;
-  /** Server action run once confirmed. */
-  action: () => Promise<void>;
+  /** Server action run once confirmed; its result is toasted. */
+  action: (prev: ActionState, formData: FormData) => Promise<ActionState>;
 }
 
 /**
@@ -38,6 +40,8 @@ export function HeaderActions({
   quickAction?: QuickAction;
 }) {
   const [searching, setSearching] = useState(false);
+  const noop = async (prev: ActionState) => prev;
+  const [quickState, quickDispatch, quickPending] = useActionState<ActionState, FormData>(quickAction?.action ?? noop, {});
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -49,10 +53,11 @@ export function HeaderActions({
 
   return (
     <div className="flex shrink-0 items-center gap-4">
+      <ActionFeedback state={quickState} pending={quickPending} successTitle="Risk check complete" />
       {/* The open search takes the quick action's room so the nav never gets squeezed. */}
       {quickAction && !searching ? (
         <ConfirmButton
-          action={quickAction.action}
+          action={quickDispatch}
           title={`${quickAction.label}?`}
           description={quickAction.confirmText}
           confirmLabel={quickAction.label}
@@ -60,7 +65,7 @@ export function HeaderActions({
           className="inline-flex h-10 min-w-[151px] shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-brand-50 bg-brand-50 px-4 text-sm font-semibold text-brand-700 shadow-xs transition-colors hover:bg-brand-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/30 disabled:opacity-60"
         >
           <BoltIcon className="h-5 w-5" aria-hidden />
-          {quickAction.label}
+          {quickPending ? 'Running…' : quickAction.label}
         </ConfirmButton>
       ) : null}
       <div className="flex items-center gap-1">

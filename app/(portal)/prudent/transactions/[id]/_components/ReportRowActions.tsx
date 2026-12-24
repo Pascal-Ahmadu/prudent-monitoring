@@ -15,6 +15,8 @@ import type { ActionState } from '@/lib/server/actions';
 import { amendReportAction, publishReportAction, updateDraftReportAction, verifyReportAction } from '../../actions';
 import { humanizeFieldError } from '@/lib/utils/form-errors';
 import { useActionModal, type ActionModal } from '@/components/ui/use-action-modal';
+import { ActionFeedback } from '@/components/ui/action-feedback';
+import { useToast } from '@/components/ui/toast';
 
 
 
@@ -38,6 +40,7 @@ export function ReportRowActions({ report, transactionId, volumeUnit, uploadsEna
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploading, startUpload] = useTransition();
   const router = useRouter();
+  const toast = useToast();
   const e = (m: ActionModal, f: string) => humanizeFieldError(m.errors?.[f]);
 
   const upload = () =>
@@ -58,10 +61,9 @@ export function ReportRowActions({ report, transactionId, volumeUnit, uploadsEna
       }
       setFile(null);
       setEvidenceOpen(false);
+      toast({ title: 'Evidence attached', description: file.name });
       router.refresh();
     });
-
-  const feedback = [verifyState, publishState].find((s) => s.message && s.ok !== undefined);
 
   return (
     <div className="flex flex-col items-end gap-1">
@@ -113,11 +115,8 @@ export function ReportRowActions({ report, transactionId, volumeUnit, uploadsEna
           </button>
         ) : null}
       </div>
-      {feedback?.message ? (
-        <p role={feedback.ok ? 'status' : 'alert'} className={`text-xs ${feedback.ok ? 'text-emerald-700' : 'text-error-600'}`}>
-          {feedback.message}
-        </p>
-      ) : null}
+      <ActionFeedback state={verifyState} pending={verifyPending} successTitle="Report verified" />
+      <ActionFeedback state={publishState} pending={publishPending} successTitle="Report published" />
 
       <Modal
         open={edit.visible}
@@ -153,7 +152,7 @@ export function ReportRowActions({ report, transactionId, volumeUnit, uploadsEna
             defaultValue={edit.values?.verifiedActualVolume ?? (report.verifiedActualVolume === null ? '' : String(report.verifiedActualVolume))}
             error={e(edit, 'verifiedActualVolume')}
           />
-          {edit.message ? <FormMessage message={edit.message} /> : null}
+          <ActionFeedback state={edit.state} pending={edit.pending} successTitle="Draft saved" />
         </form>
       </Modal>
 
@@ -180,7 +179,7 @@ export function ReportRowActions({ report, transactionId, volumeUnit, uploadsEna
           <input type="hidden" name="transactionId" value={transactionId} />
           <TextareaField id={`amend-${report.id}-narrative`} name="narrative" label="Corrected narrative" defaultValue={amend.values?.narrative ?? report.narrative} error={e(amend, 'narrative')} rows={6} required />
           <InputField id={`amend-${report.id}-note`} name="note" label="Reason for the amendment" placeholder="e.g. Corrected the warehouse location after the investee's clarification." defaultValue={amend.values?.note ?? ''} error={e(amend, 'note')} required />
-          {amend.message ? <FormMessage message={amend.message} /> : null}
+          <ActionFeedback state={amend.state} pending={amend.pending} successTitle="Amendment published" />
         </form>
       </Modal>
 

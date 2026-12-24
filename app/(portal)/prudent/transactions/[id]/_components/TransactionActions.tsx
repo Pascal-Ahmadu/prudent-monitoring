@@ -5,7 +5,6 @@ import { PlusIcon } from '@heroicons/react/20/solid';
 import { BanknotesIcon, DocumentPlusIcon, FlagIcon, UserGroupIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
 import { DateField } from '@/components/ui/date-field';
-import { FormMessage } from '@/components/ui/form-message';
 import { InputField } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
 import { SelectField, type SelectOption } from '@/components/ui/select';
@@ -13,6 +12,7 @@ import { TextareaField } from '@/components/ui/textarea';
 import { addMilestoneAction, assignInvestorAction, createDraftReportAction, recordRepaymentAction } from '../../actions';
 import { humanizeFieldError } from '@/lib/utils/form-errors';
 import { useActionModal, type ActionModal } from '@/components/ui/use-action-modal';
+import { ActionFeedback } from '@/components/ui/action-feedback';
 
 
 
@@ -76,7 +76,7 @@ export function TransactionActions({
           <input type="hidden" name="transactionId" value={transactionId} />
           <InputField id="amountNaira" name="amountNaira" type="number" inputMode="decimal" min={0} step="any" label="Amount (₦)" icon={BanknotesIcon} placeholder="10,000,000" defaultValue={repayment.values?.amountNaira ?? ''} error={e(repayment, 'amountNaira') ?? humanizeFieldError(repayment.errors?.amountKobo)} required />
           <DateField id="paidOn" name="paidOn" label="Paid on" defaultValue={repayment.values?.paidOn ?? ''} error={e(repayment, 'paidOn') ?? humanizeFieldError(repayment.errors?.paidAt)} required />
-          {repayment.message ? <FormMessage message={repayment.message} issues={repayment.issues} /> : null}
+          <ActionFeedback state={repayment.state} pending={repayment.pending} successTitle="Repayment recorded" />
         </form>
       </Modal>
 
@@ -101,7 +101,7 @@ export function TransactionActions({
           <input type="hidden" name="transactionId" value={transactionId} />
           <InputField id="milestone-title" name="title" label="Title" placeholder="e.g. Procurement complete" defaultValue={milestone.values?.title ?? ''} error={e(milestone, 'title')} required />
           <DateField id="milestone-due" name="dueDate" label="Due date" defaultValue={milestone.values?.dueDate ?? ''} error={e(milestone, 'dueDate')} required />
-          {milestone.message ? <FormMessage message={milestone.message} issues={milestone.issues} /> : null}
+          <ActionFeedback state={milestone.state} pending={milestone.pending} successTitle="Milestone added" />
         </form>
       </Modal>
 
@@ -139,7 +139,7 @@ export function TransactionActions({
             defaultValue={report.values?.verifiedActualVolume ?? ''}
             error={e(report, 'verifiedActualVolume')}
           />
-          {report.message ? <FormMessage message={report.message} issues={report.issues} /> : null}
+          <ActionFeedback state={report.state} pending={report.pending} successTitle="Draft saved" />
         </form>
       </Modal>
 
@@ -163,7 +163,7 @@ export function TransactionActions({
         <form id="reassign-form" action={reassign.formAction} noValidate className="flex flex-col gap-3">
           <input type="hidden" name="transactionId" value={transactionId} />
           <SelectField id="reassign-investor" name="investorId" label="Investor" options={investors} defaultValue={currentInvestorId} error={e(reassign, 'investorId')} required />
-          {reassign.message ? <FormMessage message={reassign.message} issues={reassign.issues} /> : null}
+          <ActionFeedback state={reassign.state} pending={reassign.pending} successTitle="Investor reassigned" />
         </form>
       </Modal>
     </div>

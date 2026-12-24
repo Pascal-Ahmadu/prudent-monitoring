@@ -7,6 +7,7 @@ import { FormMessage } from '@/components/ui/form-message';
 import { InputField } from '@/components/ui/input';
 import type { ActionState } from '@/lib/server/actions';
 import { changePasswordAction } from '../actions';
+import { ActionFeedback } from '@/components/ui/action-feedback';
 
 /** Password card in the spec's form-card layout: current, new and confirm, footer with Cancel and Update password. */
 export function ChangePasswordForm() {
@@ -33,7 +34,8 @@ export function ChangePasswordForm() {
           <InputField id="newPassword" name="newPassword" type="password" label="New password" autoComplete="new-password" hint="At least 8 characters." error={errors?.newPassword} required />
           <InputField id="confirmPassword" name="confirmPassword" type="password" label="Confirm new password" autoComplete="new-password" error={errors?.confirmPassword} required />
         </div>
-        {!pending && state.message ? <FormMessage message={state.message} tone={state.ok ? 'success' : 'error'} /> : null}
+        <ActionFeedback state={state} pending={pending} successTitle="Password updated" />
+        {!pending && state.ok === false && state.fieldErrors ? <FormMessage message={state.message} /> : null}
       </FormCard>
     </form>
   );

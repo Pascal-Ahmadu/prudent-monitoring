@@ -13,6 +13,7 @@ import type { ActionState } from '@/lib/server/actions';
 import { COMMODITY_LABEL } from '@/lib/utils/format';
 import { createTransactionAction } from '../actions';
 import { humanizeFieldError } from '@/lib/utils/form-errors';
+import { ActionFeedback } from '@/components/ui/action-feedback';
 
 /** Form field name → schema field name, so server-side issues land on the right input. */
 const ERROR_KEY: Record<string, string> = {
@@ -147,7 +148,8 @@ export function AddTransactionModal({ investees, investors, size = 'md' }: { inv
             defaultValue={value('deviationThresholdPct')}
             error={errorFor('deviationThresholdPct')}
           />
-          {!pending ? <FormMessage message={state.ok === false ? state.message : undefined} issues={issues} /> : null}
+          <ActionFeedback state={state} pending={pending} />
+          {!pending && state.ok === false && errors ? <FormMessage message={state.message} issues={issues} /> : null}
         </form>
       </Modal>
     </>

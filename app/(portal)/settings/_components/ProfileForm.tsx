@@ -6,10 +6,10 @@ import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { FileDropzone } from '@/components/ui/file-dropzone';
 import { FormCard } from '@/components/ui/form-card';
-import { FormMessage } from '@/components/ui/form-message';
 import { InputField } from '@/components/ui/input';
 import type { ActionState } from '@/lib/server/actions';
 import { updateProfileAction } from '../actions';
+import { ActionFeedback } from '@/components/ui/action-feedback';
 
 /**
  * Personal info card per spec: first/last name side by side, email with a
@@ -72,7 +72,7 @@ export function ProfileForm({ firstName, lastName, email }: { firstName: string;
             />
           </div>
         </div>
-        {!pending && state.message ? <FormMessage message={state.message} tone={state.ok ? 'success' : 'error'} /> : null}
+        <ActionFeedback state={state} pending={pending} successTitle="Profile saved" />
       </FormCard>
     </form>
   );

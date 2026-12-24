@@ -63,6 +63,8 @@ Rules (`lib/domain/alerts.ts`): `procurement_shortfall` (deviation above the tra
 - **UI from the Figma spec**: header with tab navigation and submenus, KPI cards, chart cards, the list page pattern (tabs, search and filters, table card), modal, confirmation modal, form cards, custom select, calendar and date range pickers, toggle, dropzone. All icons are Heroicons.
 - **Charts are hand-drawn SVG** (`components/charts`) rather than a charting library: three chart kinds, small bundle, no client-side data fetching.
 - **Confirmation before anything hard to undo**: sign out, running the risk check, acknowledging, verifying, publishing, completing a milestone.
+- **Feedback is uniform** (`components/ui/action-feedback.tsx`): a successful action becomes a toast (bottom-right, auto-dismiss, paused on hover); a failure that is not a field-level validation error opens an error modal that must be dismissed; field errors stay inline next to their inputs. Modals focus their first field on open.
+- **Skeleton loading states** mirror each page's shape (`components/ui/skeleton.tsx`, `loading.tsx` per route). Dashboards and the transactions list sit in `(home)` and `(list)` route groups so their skeleton does not wrap the detail routes: a `loading.tsx` above `[id]` would stream a 200 shell before `notFound()` runs and break the scoped-404 guarantee.
 
 ## 7. AI drafting
 

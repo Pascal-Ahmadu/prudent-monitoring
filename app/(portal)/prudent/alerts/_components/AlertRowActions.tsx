@@ -5,7 +5,6 @@ import { CheckCircleIcon, ChatBubbleBottomCenterTextIcon, HandRaisedIcon, Sparkl
 import type { Alert } from '@/lib/domain/types';
 import { Button } from '@/components/ui/button';
 import { ConfirmButton } from '@/components/ui/confirm';
-import { FormMessage } from '@/components/ui/form-message';
 import { Modal } from '@/components/ui/modal';
 import { TextareaField } from '@/components/ui/textarea';
 import type { ActionState } from '@/lib/server/actions';
@@ -13,6 +12,7 @@ import type { DraftKind } from '@/lib/ai/drafter';
 import { acknowledgeAlertAction, recordRecommendationAction, resolveAlertAction } from '@/app/(portal)/prudent/transactions/actions';
 import { draftAlertTextAction } from '../actions';
 import { requiredFieldError } from '@/lib/utils/form-errors';
+import { ActionFeedback } from '@/components/ui/action-feedback';
 
 /**
  * "Draft with AI": asks the server for a draft of the given kind and hands
@@ -87,11 +87,7 @@ export function AlertRowActions({ alert, transactionLabel, aiEnabled = false }: 
           >
             {ackPending ? 'Saving…' : 'Acknowledge'}
           </ConfirmButton>
-          {ack.ok === false ? (
-            <p role="alert" className="mt-1 text-xs text-error-600">
-              {ack.message}
-            </p>
-          ) : null}
+          <ActionFeedback state={ack} pending={ackPending} successTitle="Alert acknowledged" />
         </div>
       ) : null}
       <Button type="button" variant="secondary" size="md" onClick={() => setOpenRecommend(true)} className="h-9 px-3">
@@ -133,7 +129,7 @@ export function AlertRowActions({ alert, transactionLabel, aiEnabled = false }: 
             required
           />
           {aiEnabled ? <DraftButton alertId={alert.id} kind="recommendation" onDraft={setRecommendation} disabled={recommendPending} /> : null}
-          {!recommendPending && rec.ok === false && !recError ? <FormMessage message={rec.message} issues={rec.issues} /> : null}
+          <ActionFeedback state={rec} pending={recommendPending} successTitle="Recommendation sent" />
         </form>
       </Modal>
 
@@ -169,7 +165,7 @@ export function AlertRowActions({ alert, transactionLabel, aiEnabled = false }: 
             required
           />
           {aiEnabled ? <DraftButton alertId={alert.id} kind="resolution" onDraft={setNote} disabled={resolvePending} /> : null}
-          {!resolvePending && res.ok === false && !noteError ? <FormMessage message={res.message} issues={res.issues} /> : null}
+          <ActionFeedback state={res} pending={resolvePending} successTitle="Alert resolved" />
         </form>
       </Modal>
     </div>
