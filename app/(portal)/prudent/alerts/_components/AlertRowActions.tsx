@@ -115,7 +115,7 @@ export function AlertRowActions({ alert, transactionLabel, aiEnabled = false }: 
               Cancel
             </Button>
             <Button type="submit" form={recommendId} disabled={recommendPending} aria-busy={recommendPending}>
-              {recommendPending ? 'Saving…' : 'Record recommendation'}
+              {recommendPending ? 'Sending…' : 'Send to investor'}
             </Button>
           </>
         }
