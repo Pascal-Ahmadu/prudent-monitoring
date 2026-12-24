@@ -176,20 +176,23 @@ export default async function PrudentDashboard({ searchParams }: { searchParams:
 
       {/* Row 1: gauge + capital flows */}
       <Container>
-        <div className="flex flex-col gap-10 lg:flex-row lg:gap-16">
-          <section className="flex w-full flex-col gap-6 lg:w-[240px] lg:shrink-0">
-            <div className="border-b border-neutral-200 pb-px">
-              <h2 className="text-lg font-semibold leading-7 text-neutral-900">Portfolio health</h2>
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-stretch">
+          <section className="flex w-full flex-col rounded-lg border border-[#DCDCDC] bg-[#FDFDFD] lg:w-[282px] lg:shrink-0">
+            <header className="flex flex-col gap-0.5 border-b border-[#DCDCDC] px-5 py-4">
+              <h2 className="text-xl font-bold leading-[30px] text-[#292929]">Portfolio health</h2>
+              <p className="text-sm leading-5 text-[#525252]">Repaid, verified and delivered, as shares of what was planned.</p>
+            </header>
+            <div className="flex flex-1 flex-col justify-center px-5 py-4">
+              <ActivityGauge
+                rings={[
+                  { label: 'Capital repaid', value: ratio(repaid, deployed) },
+                  { label: 'Procurement verified', value: ratio(verifiedVolume, expectedOfVerified) },
+                  { label: 'Milestones complete', value: ratio(milestonesDone, milestones.length) },
+                ]}
+                centre={formatPercent(ratio(repaid, deployed), 0)}
+                centreLabel={`${formatNairaCompact(deployed - repaid)} outstanding of ${formatNairaCompact(deployed)}`}
+              />
             </div>
-            <ActivityGauge
-              rings={[
-                { label: 'Capital repaid', value: ratio(repaid, deployed) },
-                { label: 'Procurement verified', value: ratio(verifiedVolume, expectedOfVerified) },
-                { label: 'Milestones complete', value: ratio(milestonesDone, milestones.length) },
-              ]}
-              centre={formatPercent(ratio(repaid, deployed), 0)}
-              centreLabel={`${formatNairaCompact(deployed - repaid)} outstanding of ${formatNairaCompact(deployed)}`}
-            />
           </section>
 
           <div className="flex min-w-0 flex-1">
