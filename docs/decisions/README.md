@@ -15,3 +15,4 @@ next number; superseded ones are marked, never deleted.
 | [0007](0007-seed-through-use-cases.md) | Seed data is produced by the use cases, not inserted raw |
 | [0008](0008-spec-first-tests.md) | Contracts and executable specifications are written before implementation |
 | [0009](0009-custom-worker-entry-for-cron.md) | A custom Worker entry wraps OpenNext to add the cron handler |
+| [0010](0010-ai-drafting.md) | AI drafts alert notes and recommendations behind a port; humans approve before anything is saved |

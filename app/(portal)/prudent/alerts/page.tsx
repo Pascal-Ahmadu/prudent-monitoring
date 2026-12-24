@@ -16,6 +16,7 @@ import { getServices } from '@/lib/server/context';
 import { requireSession } from '@/lib/server/session';
 import { formatDate, formatDateTime, RULE_LABEL, titleCase } from '@/lib/utils/format';
 import { AlertRowActions } from './_components/AlertRowActions';
+import { aiDraftingEnabled } from './actions';
 
 export const metadata: Metadata = { title: 'Alerts' };
 
@@ -73,7 +74,7 @@ export default async function AlertsPage({ searchParams }: { searchParams: Promi
   };
 
   const { app } = await getServices();
-  const [alerts, views] = await Promise.all([app.listAlerts(session), app.listTransactions(session)]);
+  const [alerts, views, aiEnabled] = await Promise.all([app.listAlerts(session), app.listTransactions(session), aiDraftingEnabled()]);
   const txn = new Map(views.map((v) => [v.transaction.id, v]));
 
   const q = query.q.toLowerCase();
@@ -136,7 +137,7 @@ export default async function AlertsPage({ searchParams }: { searchParams: Promi
           {a.status === 'resolved' ? <span className="text-xs text-neutral-600">{a.resolutionNote || `Resolved ${formatDateTime(a.resolvedAt)}`}</span> : null}
         </span>,
         <TextWithSupport key="r" text={formatDate(a.createdAt)} support={formatDateTime(a.createdAt).split(', ')[1] ?? ''} />,
-        <AlertRowActions key="x" alert={a} transactionLabel={label} />,
+        <AlertRowActions key="x" alert={a} transactionLabel={label} aiEnabled={aiEnabled} />,
       ],
     };
   });

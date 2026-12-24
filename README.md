@@ -34,3 +34,7 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## AI drafting (optional)
+
+Set `ANTHROPIC_API_KEY` to enable the **Draft with AI** button in the Resolve and Recommend modals on the Prudent alerts page (see [ADR 0010](docs/decisions/0010-ai-drafting.md)). Locally, put it in `.dev.vars` (gitignored); on Cloudflare, `wrangler secret put ANTHROPIC_API_KEY`. `ANTHROPIC_MODEL` overrides the default Claude Opus 5.5 model. Without the key the button is hidden and nothing else changes.
