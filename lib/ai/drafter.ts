@@ -78,42 +78,55 @@ export interface AnthropicOptions {
 
 /** Calls the Messages API directly (Claude Opus 5.5 by default); a small, dependency-free client that works on Workers. */
 export function anthropicDrafter({ apiKey, model = 'claude-opus-5-5', fetchImpl = fetch, timeoutMs = 20_000 }: AnthropicOptions): Drafter {
+  const attempt = async (kind: DraftKind, facts: string): Promise<string> => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetchImpl('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        signal: controller.signal,
+        headers: { 'content-type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
+        body: JSON.stringify({
+          model,
+          max_tokens: 400,
+          temperature: 0.3,
+          system: SYSTEM,
+          messages: [{ role: 'user', content: `${INSTRUCTIONS[kind]}\n\nFacts:\n${facts}` }],
+        }),
+      });
+      if (!res.ok) {
+        console.error(JSON.stringify({ event: 'ai.draft_failed', status: res.status }));
+        throw new DrafterUnavailableError(res.status === 401 || res.status === 403 ? 'AI drafting is not configured correctly.' : 'AI drafting is not available right now.');
+      }
+      const json = (await res.json()) as { content?: { type: string; text?: string }[] };
+      const text = (json.content ?? [])
+        .filter((c) => c.type === 'text' && c.text)
+        .map((c) => c.text!.trim())
+        .join('\n')
+        .trim();
+      if (!text) throw new DrafterUnavailableError();
+      return text;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
   return {
     async draft({ kind, facts }) {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
-      try {
-        const res = await fetchImpl('https://api.anthropic.com/v1/messages', {
-          method: 'POST',
-          signal: controller.signal,
-          headers: { 'content-type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
-          body: JSON.stringify({
-            model,
-            max_tokens: 400,
-            temperature: 0.3,
-            system: SYSTEM,
-            messages: [{ role: 'user', content: `${INSTRUCTIONS[kind]}\n\nFacts:\n${facts}` }],
-          }),
-        });
-        if (!res.ok) {
-          console.error(JSON.stringify({ event: 'ai.draft_failed', status: res.status }));
-          throw new DrafterUnavailableError(res.status === 401 || res.status === 403 ? 'AI drafting is not configured correctly.' : 'AI drafting is not available right now.');
+      // Network errors (connect timeouts, resets) get two retries with a short backoff; API answers do not.
+      const attempts = 3;
+      for (let i = 0; i < attempts; i += 1) {
+        try {
+          return await attempt(kind, facts);
+        } catch (e) {
+          if (e instanceof DrafterUnavailableError) throw e;
+          const cause = e instanceof Error && 'cause' in e ? String((e as { cause?: unknown }).cause) : undefined;
+          console.error(JSON.stringify({ event: 'ai.draft_failed', attempt: i + 1, error: String(e), cause }));
+          if (i === attempts - 1) throw new DrafterUnavailableError('AI drafting could not reach the model. Check the network and try again.');
+          await new Promise((r) => setTimeout(r, 500 * (i + 1)));
         }
-        const json = (await res.json()) as { content?: { type: string; text?: string }[] };
-        const text = (json.content ?? [])
-          .filter((c) => c.type === 'text' && c.text)
-          .map((c) => c.text!.trim())
-          .join('\n')
-          .trim();
-        if (!text) throw new DrafterUnavailableError();
-        return text;
-      } catch (e) {
-        if (e instanceof DrafterUnavailableError) throw e;
-        console.error(JSON.stringify({ event: 'ai.draft_failed', error: String(e) }));
-        throw new DrafterUnavailableError();
-      } finally {
-        clearTimeout(timer);
       }
+      throw new DrafterUnavailableError();
     },
   };
 }

@@ -91,11 +91,20 @@ describe('anthropicDrafter', () => {
     await expect(drafter.draft({ kind: 'resolution', facts: '' })).rejects.toThrow(/not configured/);
   });
 
-  it('treats network errors and empty replies as unavailable', async () => {
+  it('retries network errors, then reports the model as unreachable', async () => {
+    let calls = 0;
+    const flaky = (async () => {
+      calls += 1;
+      if (calls === 1) throw new Error('fetch failed');
+      return okResponse('Second try.');
+    }) as typeof fetch;
+    await expect(anthropicDrafter({ apiKey: 'k', fetchImpl: flaky }).draft({ kind: 'resolution', facts: '' })).resolves.toBe('Second try.');
+    expect(calls).toBe(2);
+
     const boom = (async () => {
       throw new Error('ECONNRESET');
     }) as typeof fetch;
-    await expect(anthropicDrafter({ apiKey: 'k', fetchImpl: boom }).draft({ kind: 'resolution', facts: '' })).rejects.toBeInstanceOf(DrafterUnavailableError);
+    await expect(anthropicDrafter({ apiKey: 'k', fetchImpl: boom }).draft({ kind: 'resolution', facts: '' })).rejects.toThrow(/could not reach/);
     const empty = (async () => okResponse('')) as typeof fetch;
     await expect(anthropicDrafter({ apiKey: 'k', fetchImpl: empty }).draft({ kind: 'resolution', facts: '' })).rejects.toBeInstanceOf(DrafterUnavailableError);
   });

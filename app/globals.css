@@ -41,6 +41,21 @@ html {
   color-scheme: light;
 }
 
+/* No focus outlines anywhere (requested); controls keep their own hover states. */
+*:focus,
+*:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Form fields keep the brand focus ring from the spec. */
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[role='combobox']:focus-visible {
+  box-shadow: 0 0 0 4px var(--color-brand-100) !important;
+}
+
 body {
   background: #ffffff;
   color: var(--color-neutral-900);

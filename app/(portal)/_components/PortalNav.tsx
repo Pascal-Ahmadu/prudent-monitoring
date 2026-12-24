@@ -85,7 +85,7 @@ export function PortalNav({ items, mobile = false }: { items: NavItem[]; mobile?
               aria-haspopup="menu"
               aria-expanded={open}
               onClick={() => setOpenHref(open ? null : item.href)}
-              className={`${tabClass(active)} focus-visible:outline-none`}
+              className={tabClass(active)}
             >
               {item.label}
               <ChevronDownIcon className={`h-5 w-5 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />

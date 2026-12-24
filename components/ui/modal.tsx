@@ -77,7 +77,7 @@ export function Modal({
         aria-labelledby={titleId}
         aria-describedby={description ? descId : undefined}
         style={{ maxWidth: width }}
-        className="relative flex max-h-[calc(100vh-32px)] w-full flex-col gap-8 overflow-hidden rounded-xl bg-white p-6 shadow-xl"
+        className="relative flex max-h-[calc(100vh-32px)] w-full flex-col gap-8 overflow-hidden whitespace-normal rounded-xl bg-white p-6 text-left shadow-xl"
       >
         {/* Header and actions stay put; only the body scrolls when the content is taller than the viewport. */}
         <div className="flex min-h-0 flex-1 flex-col gap-5">
