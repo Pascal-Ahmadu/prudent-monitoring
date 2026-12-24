@@ -19,12 +19,12 @@ export default async function LoginPage() {
       {/* Mobile spec: 48px/16px padding, logomark only, 24px title, no footer. Desktop spec: header / centred 360px / footer. */}
       <section className="flex min-h-screen flex-1 flex-col gap-8 px-4 py-12 lg:min-h-0 lg:justify-between lg:gap-0 lg:p-0">
         <header className="hidden lg:block lg:p-8">
-          <Logo />
+          <Logo height={40} />
         </header>
 
         <div className="mx-auto flex w-full max-w-[360px] flex-col gap-8">
           <div className="flex flex-col gap-6">
-            <LogoMark className="lg:hidden" />
+            <LogoMark size={40} className="lg:hidden" />
             <div className="flex flex-col gap-2 lg:gap-3">
               <h1 className="text-2xl font-semibold leading-8 text-neutral-900 lg:text-[30px] lg:leading-[38px]">Sign in</h1>
               <p className="text-base text-neutral-600">Monitor the transactions you finance, operate or verify.</p>

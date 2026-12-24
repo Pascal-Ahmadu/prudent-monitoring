@@ -56,7 +56,7 @@ export default async function PortalLayout({ children }: LayoutProps<'/'>) {
         <div className="mx-auto flex h-[108px] w-full max-w-[1280px] items-center justify-between gap-4 px-4 sm:px-8">
           <div className="flex items-center gap-4">
             <Link href={items[0].href} aria-label="Prudent Monitoring home">
-              <Logo tone="light" />
+              <Logo tone="light" height={48} />
             </Link>
             <PortalNav items={items} />
           </div>
