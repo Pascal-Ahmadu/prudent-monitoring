@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { CheckCircleIcon, EyeSlashIcon, UserGroupIcon } from '@heroicons/react/24/outline';
 import { ListTableCard, TextWithSupport, type ListColumn, type ListRow } from '@/components/portal/ListTableCard';
+import { applySort } from '@/components/portal/sort';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { Container } from '@/components/ui/container';
@@ -21,7 +22,8 @@ const CANNOT_SEE = ['Draft or unverified reports', 'Transactions financed by oth
  * transactions, and exactly what that access covers. Access is granted by
  * Prudent when it assigns an investor; nothing here is editable.
  */
-export default async function InvesteeAccess() {
+export default async function InvesteeAccess({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const sp = await searchParams;
   const session = await requireSession('investee');
   const { app } = await getServices();
   const dashboard = await app.getInvesteeDashboard(session);
@@ -37,6 +39,13 @@ export default async function InvesteeAccess() {
     id: v.transaction.id,
     name: v.investor.name,
     href: '/investee',
+    sortValues: {
+      investor: v.investor.name,
+      transaction: v.transaction.commodity,
+      deployed: v.transaction.capitalDeployedKobo,
+      reports: v.reports.filter((r) => r.status === 'published').length,
+      status: 'active',
+    },
     cells: [
       <span key="i" className="flex items-center gap-3">
         <Avatar name={v.investor.name} />
@@ -68,7 +77,7 @@ export default async function InvesteeAccess() {
         <ListTableCard
           title="Investors with access"
           columns={columns}
-          rows={rows}
+          rows={applySort(rows, sp)}
           empty={<EmptyState icon={UserGroupIcon} title="No investors yet" description="Prudent assigns an investor when a transaction is funded." />}
           page={1}
           pageCount={1}

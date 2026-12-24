@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import { ArrowDownIcon, EllipsisVerticalIcon } from '@heroicons/react/20/solid';
+import { EllipsisVerticalIcon } from '@heroicons/react/20/solid';
+import { SortHeader } from './SortHeader';
+import type { SortValue } from './sort';
 
 export interface ListColumn {
   key: string;
@@ -8,7 +10,7 @@ export interface ListColumn {
   align?: 'left' | 'right';
   /** Fixed width class for the column, e.g. 'w-[436px]'. */
   className?: string;
-  /** Show the spec's sort arrow next to the header text. */
+  /** Every column sorts by default (clickable arrows); set false for columns with nothing to sort on. */
   sortable?: boolean;
 }
 
@@ -19,6 +21,8 @@ export interface ListRow {
   /** Where the trailing more-vertical button goes. */
   href: string;
   cells: ReactNode[];
+  /** Per-column values the page sorts on (see components/portal/sort.ts). */
+  sortValues?: Record<string, SortValue>;
 }
 
 /**
@@ -27,7 +31,9 @@ export interface ListRow {
  * 20px more-vertical icon, then a divider; 44px header cells on neutral-50
  * (12/24 padding, text xs medium neutral-600) with a 20px checkbox in the
  * first cell; 72px body rows (16/24 padding) with text sm medium + text sm
- * regular supporting text; a 64px footer with pagination.
+ * regular supporting text; a 64px footer with pagination. Column headers
+ * are clickable sort arrows (SortHeader) that set sort/dir in the URL; the
+ * page sorts its rows with applySort before paging.
  *
  * The first column always carries the row checkbox, the last an overflow
  * link to the row's page.
@@ -87,10 +93,13 @@ export function ListTableCard({
                 <th key={c.key} scope="col" className={`px-6 py-3 ${alignClass(c)} ${c.className ?? ''}`}>
                   <span className={`flex items-center gap-3 ${c.align === 'right' ? 'justify-end' : ''}`}>
                     {i === 0 ? <input type="checkbox" aria-label="Select all rows" className="h-5 w-5 rounded-md border-neutral-300 text-brand-600 focus:ring-brand-100" /> : null}
-                    <span className="flex items-center gap-1">
-                      {c.header}
-                      {c.sortable ? <ArrowDownIcon className="h-4 w-4" aria-hidden /> : null}
-                    </span>
+                    {c.sortable === false ? (
+                      <span className="flex items-center gap-1">{c.header}</span>
+                    ) : (
+                      <SortHeader columnKey={c.key} align={c.align}>
+                        {c.header}
+                      </SortHeader>
+                    )}
                   </span>
                 </th>
               ))}

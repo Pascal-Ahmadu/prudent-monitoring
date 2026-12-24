@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ArrowRightStartOnRectangleIcon, BellIcon, Bars3Icon, Cog6ToothIcon, MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { Avatar } from '@/components/ui/avatar';
+import { ConfirmButton } from '@/components/ui/confirm';
 import type { NavItem } from './PortalNav';
 
 /**
@@ -130,12 +131,17 @@ export function MobileMenu({
                 <Cog6ToothIcon className="h-5 w-5 text-neutral-500" aria-hidden />
                 Settings
               </Link>
-              <form action={logout}>
-                <button type="submit" className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm font-medium text-neutral-700 hover:bg-neutral-50">
-                  <ArrowRightStartOnRectangleIcon className="h-5 w-5 text-neutral-500" aria-hidden />
-                  Sign out
-                </button>
-              </form>
+              <ConfirmButton
+                action={logout}
+                title="Sign out?"
+                description="You will be returned to the sign-in page. Anything you were editing on this page is not saved."
+                confirmLabel="Sign out"
+                icon={ArrowRightStartOnRectangleIcon}
+                className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm font-medium text-neutral-700 hover:bg-neutral-50"
+              >
+                <ArrowRightStartOnRectangleIcon className="h-5 w-5 text-neutral-500" aria-hidden />
+                Sign out
+              </ConfirmButton>
               <p className="px-3 pb-1 pt-2 text-xs text-neutral-500">{email}</p>
             </div>
           </div>

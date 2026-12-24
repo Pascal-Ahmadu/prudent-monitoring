@@ -6,7 +6,7 @@ import { requireSession } from '@/lib/server/session';
 export const metadata: Metadata = { title: 'Portfolio' };
 
 /** Investor home: the shared portfolio dashboard over the transactions this investor finances. */
-export default async function InvestorHome() {
+export default async function InvestorHome({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const session = await requireSession('investor');
   const { app, store } = await getServices();
   const [dashboard, snapshots, fxRates, user] = await Promise.all([app.getInvestorDashboard(session), store.priceSnapshots.all(), store.fxRates.all(), store.users.get(session.userId)]);
@@ -21,6 +21,7 @@ export default async function InvestorHome() {
       fxRates={fxRates}
       alertsHref="/investor/alerts"
       counterparty="investee"
+      sp={await searchParams}
     />
   );
 }

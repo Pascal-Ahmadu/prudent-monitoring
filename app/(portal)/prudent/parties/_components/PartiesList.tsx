@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowDownTrayIcon, MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/20/solid';
 import { BuildingStorefrontIcon, UserGroupIcon } from '@heroicons/react/24/outline';
 import { ListTableCard, TextWithSupport, type ListColumn, type ListRow } from '@/components/portal/ListTableCard';
+import { applySort } from '@/components/portal/sort';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
 import { ButtonLink } from '@/components/ui/button';
@@ -84,7 +85,11 @@ export async function PartiesList({ kind, searchParams }: { kind: Kind; searchPa
   const filtered = byTab(tab).sort((a, b) => b.deployedKobo - a.deployedKobo || a.name.localeCompare(b.name));
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const page = Math.min(requestedPage, pageCount);
-  const pageRows = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const sorted = applySort(
+    filtered.map((r) => ({ r, sortValues: { party: r.name, transactions: r.transactions, deployed: r.deployedKobo, outstanding: r.outstandingKobo, alerts: r.openAlerts, users: r.users } })),
+    sp,
+  ).map((x) => x.r);
+  const pageRows = sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const columns: ListColumn[] = [
     { key: 'party', header: kind === 'investees' ? 'Investee' : 'Investor', sortable: true, className: 'w-[436px]' },

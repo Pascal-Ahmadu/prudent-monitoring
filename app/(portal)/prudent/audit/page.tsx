@@ -4,6 +4,7 @@ import { ArrowDownTrayIcon, MagnifyingGlassIcon, XMarkIcon } from '@heroicons/re
 import { ClipboardDocumentListIcon } from '@heroicons/react/24/outline';
 import type { AuditEntry } from '@/lib/domain/types';
 import { ListTableCard, TextWithSupport, type ListColumn, type ListRow } from '@/components/portal/ListTableCard';
+import { applySort } from '@/components/portal/sort';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge, type Tone } from '@/components/ui/badge';
 import { ButtonLink } from '@/components/ui/button';
@@ -167,7 +168,11 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
   const filtered = byTab(query.tab).sort((a, b) => (a.at < b.at ? 1 : -1));
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const page = Math.min(query.page, pageCount);
-  const pageRows = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const sorted = applySort(
+    filtered.map((e) => ({ e, sortValues: { action: ACTION_LABEL[e.action] ?? e.action, entity: transactionFor(e)?.investee.name ?? null, actor: actorFor(e).name, when: e.at } })),
+    sp,
+  ).map((x) => x.e);
+  const pageRows = sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const columns: ListColumn[] = [
     { key: 'action', header: 'Action', sortable: true },

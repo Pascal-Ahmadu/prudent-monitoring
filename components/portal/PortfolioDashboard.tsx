@@ -10,6 +10,7 @@ import { AlertList } from '@/components/portal/AlertList';
 import { CardShell } from '@/components/portal/CardShell';
 import { Greeting } from '@/components/portal/Greeting';
 import { ListTableCard, TextWithSupport, type ListColumn, type ListRow } from '@/components/portal/ListTableCard';
+import { applySort } from '@/components/portal/sort';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge, toneFor } from '@/components/ui/badge';
 import { Container } from '@/components/ui/container';
@@ -42,6 +43,8 @@ export interface PortfolioDashboardProps {
   thirdRowNarrow?: ReactNode;
   /** The counterparty column: an investor sees investees, an investee sees investors. */
   counterparty: 'investee' | 'investor';
+  /** Request search params, for column sorting. */
+  sp?: Record<string, string | string[] | undefined>;
 }
 
 /**
@@ -54,7 +57,7 @@ export interface PortfolioDashboardProps {
  * Everything is computed from the viewer's own transactions, so an investor
  * only ever sees the deals it finances and an investee only its own.
  */
-export function PortfolioDashboard({ firstName, subtitle, views, snapshots, fxRates, transactionHref, alertsHref, actions, thirdRowNarrow, counterparty }: PortfolioDashboardProps) {
+export function PortfolioDashboard({ firstName, subtitle, views, snapshots, fxRates, transactionHref, alertsHref, actions, thirdRowNarrow, counterparty, sp = {} }: PortfolioDashboardProps) {
   const transactions = views.map((v) => v.transaction);
   const repayments = views.flatMap((v) => v.repayments);
   const deployed = transactions.reduce((s, t) => s + t.capitalDeployedKobo, 0);
@@ -111,6 +114,14 @@ export function PortfolioDashboard({ firstName, subtitle, views, snapshots, fxRa
       id: v.transaction.id,
       name: party.name,
       href: href(v.transaction.id),
+      sortValues: {
+        party: party.name,
+        commodity: v.transaction.commodity,
+        outstanding: v.metrics.outstandingPrincipalKobo,
+        procurement: dev,
+        report: latestReport?.publishedAt ?? null,
+        alerts: open.length,
+      },
       cells: [
         <span key="p" className="flex items-center gap-3">
           <Avatar name={party.name} />
@@ -302,7 +313,7 @@ export function PortfolioDashboard({ firstName, subtitle, views, snapshots, fxRa
         <ListTableCard
           title="Transactions"
           columns={columns}
-          rows={rows}
+          rows={applySort(rows, sp)}
           empty={<EmptyState title="No transactions yet" description="Prudent adds transactions and assigns them to you." />}
           page={1}
           pageCount={1}

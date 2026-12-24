@@ -5,6 +5,7 @@ import { BellAlertIcon } from '@heroicons/react/24/outline';
 import type { TransactionView } from '@/lib/app/contract';
 import type { Alert, AlertSeverity, AlertStatus } from '@/lib/domain/types';
 import { ListTableCard, TextWithSupport, type ListColumn, type ListRow } from '@/components/portal/ListTableCard';
+import { applySort } from '@/components/portal/sort';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge, toneFor } from '@/components/ui/badge';
 import { Container } from '@/components/ui/container';
@@ -82,7 +83,20 @@ export async function AlertsListPage({
   });
   const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const page = Math.min(requestedPage, pageCount);
-  const pageRows = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const sorted = applySort(
+    filtered.map((a) => ({
+      a,
+      sortValues: {
+        alert: `${RULE_LABEL[a.rule] ?? a.rule} ${a.message}`,
+        transaction: partyName(a.transactionId),
+        status: a.status,
+        raised: a.createdAt,
+        recommendation: recommendations.filter((r) => r.alertId === a.id).length,
+      },
+    })),
+    sp,
+  ).map((x) => x.a);
+  const pageRows = sorted.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   const columns: ListColumn[] = [
     { key: 'alert', header: 'Alert', sortable: true },

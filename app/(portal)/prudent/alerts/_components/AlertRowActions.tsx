@@ -1,9 +1,10 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { CheckCircleIcon } from '@heroicons/react/24/outline';
+import { CheckCircleIcon, HandRaisedIcon } from '@heroicons/react/24/outline';
 import type { Alert } from '@/lib/domain/types';
 import { Button } from '@/components/ui/button';
+import { ConfirmButton } from '@/components/ui/confirm';
 import { FormMessage } from '@/components/ui/form-message';
 import { Modal } from '@/components/ui/modal';
 import { TextareaField } from '@/components/ui/textarea';
@@ -28,18 +29,25 @@ export function AlertRowActions({ alert, transactionLabel }: { alert: Alert; tra
   return (
     <div className="flex items-center justify-end gap-2 whitespace-nowrap">
       {alert.status === 'open' ? (
-        <form action={ackAction}>
-          <input type="hidden" name="alertId" value={alert.id} />
-          <input type="hidden" name="transactionId" value={alert.transactionId} />
-          <Button type="submit" variant="secondary" size="md" disabled={ackPending} aria-busy={ackPending} className="h-9 px-3">
+        <div>
+          <ConfirmButton
+            action={ackAction}
+            fields={{ alertId: alert.id, transactionId: alert.transactionId }}
+            title="Acknowledge this alert?"
+            description={`You take ownership of the "${alert.message}" alert on ${transactionLabel}. It stays visible to the investor and investee until it is resolved with a note.`}
+            confirmLabel="Acknowledge"
+            tone="brand"
+            icon={HandRaisedIcon}
+            className="inline-flex h-9 items-center justify-center rounded-lg border border-neutral-300 bg-white px-3 text-sm font-semibold text-neutral-700 shadow-xs hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-60"
+          >
             {ackPending ? 'Saving…' : 'Acknowledge'}
-          </Button>
+          </ConfirmButton>
           {ack.ok === false ? (
             <p role="alert" className="mt-1 text-xs text-error-600">
               {ack.message}
             </p>
           ) : null}
-        </form>
+        </div>
       ) : null}
       <Button type="button" variant="tertiary" size="md" onClick={() => setOpen(true)} className="h-9 px-3">
         Resolve

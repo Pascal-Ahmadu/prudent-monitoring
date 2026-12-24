@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react';
 
-type Variant = 'primary' | 'secondary' | 'tertiary' | 'link';
+type Variant = 'primary' | 'secondary' | 'tertiary' | 'destructive' | 'link';
 type Size = 'md' | 'lg';
 
 const base =
@@ -17,6 +17,7 @@ const variants: Record<Variant, string> = {
   primary: 'text-white bg-brand-600 border border-brand-600 shadow-xs hover:bg-brand-700 hover:border-brand-700',
   secondary: 'text-neutral-700 bg-white border border-neutral-300 shadow-xs hover:bg-neutral-50',
   tertiary: 'text-brand-700 bg-brand-50 border border-brand-50 shadow-xs hover:bg-brand-100',
+  destructive: 'text-white bg-red-600 border border-red-600 shadow-xs hover:bg-red-700 hover:border-red-700 focus-visible:ring-red-100',
   link: 'h-auto p-0 text-sm text-brand-700 hover:text-brand-800',
 };
 

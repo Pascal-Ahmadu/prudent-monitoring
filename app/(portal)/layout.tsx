@@ -104,7 +104,15 @@ export default async function PortalLayout({ children }: LayoutProps<'/'>) {
               alertsPath={ALERTS_PATH[session.role]}
               openAlerts={openAlerts}
               notifications={notifications}
-              quickAction={session.role === 'prudent' ? { label: 'Run risk check', action: runRiskCheckAction } : undefined}
+              quickAction={
+                session.role === 'prudent'
+                  ? {
+                      label: 'Run risk check',
+                      confirmText: 'Runs every risk rule across all transactions now, the same pass the six-hourly schedule runs. New alerts are raised immediately and investors and investees will see them.',
+                      action: runRiskCheckAction,
+                    }
+                  : undefined
+              }
             />
             <UserMenu name={name} email={user?.email ?? ''} roleLabel={ROLE_LABEL[session.role]} logout={logoutAction} />
           </div>

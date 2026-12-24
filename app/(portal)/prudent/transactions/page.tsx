@@ -3,6 +3,7 @@ import { ArrowDownTrayIcon } from '@heroicons/react/20/solid';
 import { BanknotesIcon, DocumentTextIcon, TableCellsIcon } from '@heroicons/react/24/outline';
 import type { TransactionView } from '@/lib/app/contract';
 import { ListTableCard, TextWithSupport, type ListColumn, type ListRow } from '@/components/portal/ListTableCard';
+import { applySort } from '@/components/portal/sort';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge, toneFor } from '@/components/ui/badge';
 import { ButtonLink } from '@/components/ui/button';
@@ -97,7 +98,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
   const built = buildView(query, scoped);
   const pageCount = Math.max(1, Math.ceil(built.rows.length / PAGE_SIZE));
   const page = Math.min(query.page, pageCount);
-  const rows = built.rows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const rows = applySort(built.rows, sp).slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   // Tab counts respect the other filters, so each tab says how many rows it would show.
   const tabCount = (key: string) => buildView({ ...query, tab: key }, scoped).rows.length;
 
@@ -183,6 +184,7 @@ function buildView(query: ListQuery, scoped: TransactionView[]): BuiltView {
         id: r.id,
         name: r.title,
         href: txnPath(v.transaction.id),
+        sortValues: { report: r.title, status: r.status, version: r.version, volume: r.verifiedActualVolume, created: r.createdAt, published: r.publishedAt },
         cells: [
           <TextWithSupport key="t" text={r.title} support={v.investee.name} href={txnPath(v.transaction.id)} />,
           <Badge key="s" tone={toneFor.reportStatus[r.status]}>
@@ -237,6 +239,7 @@ function buildView(query: ListQuery, scoped: TransactionView[]): BuiltView {
         id: r.id,
         name: `${v.investee.name} repayment on ${formatDate(r.paidAt)}`,
         href: txnPath(v.transaction.id),
+        sortValues: { investee: v.investee.name, date: r.paidAt, amount: r.amountKobo, after: Math.max(0, after), commodity: v.transaction.commodity },
         cells: [
           <span key="i" className="flex items-center gap-3">
             <Avatar name={v.investee.name} />
@@ -287,6 +290,14 @@ function buildView(query: ListQuery, scoped: TransactionView[]): BuiltView {
         id: v.transaction.id,
         name: v.investee.name,
         href: txnPath(v.transaction.id),
+        sortValues: {
+          investee: v.investee.name,
+          investor: v.investor.name,
+          commodity: v.transaction.commodity,
+          outstanding: v.metrics.outstandingPrincipalKobo,
+          procurement: dev,
+          alerts: open.length,
+        },
         cells: [
           <span key="i" className="flex items-center gap-3">
             <Avatar name={v.investee.name} />

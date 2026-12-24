@@ -7,9 +7,10 @@ import { useEffect, useId } from 'react';
  * Featured icon per spec: 48px circle, brand-100 fill with an 8px brand-50
  * ring, holding a 24px brand-600 icon.
  */
-export function FeaturedIcon({ icon: Icon, className = '' }: { icon: ComponentType<SVGProps<SVGSVGElement>>; className?: string }) {
+export function FeaturedIcon({ icon: Icon, tone = 'brand', className = '' }: { icon: ComponentType<SVGProps<SVGSVGElement>>; tone?: 'brand' | 'danger'; className?: string }) {
+  const palette = tone === 'danger' ? 'border-red-50 bg-red-100 text-red-600' : 'border-brand-50 bg-brand-100 text-brand-600';
   return (
-    <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-full border-8 border-brand-50 bg-brand-100 text-brand-600 ${className}`} aria-hidden>
+    <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-full border-8 ${palette} ${className}`} aria-hidden>
       <Icon className="h-6 w-6" />
     </span>
   );
@@ -29,6 +30,7 @@ export function Modal({
   open,
   onClose,
   icon,
+  iconTone = 'brand',
   title,
   description,
   children,
@@ -38,6 +40,8 @@ export function Modal({
   open: boolean;
   onClose: () => void;
   icon?: ComponentType<SVGProps<SVGSVGElement>>;
+  /** Red featured icon for destructive confirmations. */
+  iconTone?: 'brand' | 'danger';
   title: string;
   description?: ReactNode;
   children?: ReactNode;
@@ -79,7 +83,7 @@ export function Modal({
         <div className="flex min-h-0 flex-1 flex-col gap-5">
           <div className="flex shrink-0 flex-col gap-2">
             <div className="flex items-center gap-4">
-              {icon ? <FeaturedIcon icon={icon} /> : null}
+              {icon ? <FeaturedIcon icon={icon} tone={iconTone} /> : null}
               <h2 id={titleId} className="text-lg font-semibold leading-7 text-neutral-900">
                 {title}
               </h2>

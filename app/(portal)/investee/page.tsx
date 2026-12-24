@@ -10,7 +10,7 @@ import { requireSession } from '@/lib/server/session';
 export const metadata: Metadata = { title: 'Overview' };
 
 /** Investee home: the shared portfolio dashboard over this investee's own transactions, plus who can see them. */
-export default async function InvesteeHome() {
+export default async function InvesteeHome({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const session = await requireSession('investee');
   const { app, store } = await getServices();
   const [dashboard, snapshots, fxRates, user] = await Promise.all([app.getInvesteeDashboard(session), store.priceSnapshots.all(), store.fxRates.all(), store.users.get(session.userId)]);
@@ -25,6 +25,7 @@ export default async function InvesteeHome() {
       fxRates={fxRates}
       alertsHref="/investee/alerts"
       counterparty="investor"
+      sp={await searchParams}
       thirdRowNarrow={
         <CardShell title="Who can see this" description="Investors with access to your transactions, granted by Prudent." className="lg:w-[282px] lg:shrink-0">
           {dashboard.investorsWithAccess.length === 0 ? (
