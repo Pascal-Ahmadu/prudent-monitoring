@@ -42,22 +42,15 @@ export default async function LoginPage() {
       {/* Visual column: rounded-left panel with statement, hidden below lg */}
       <section
         aria-hidden
-        className="relative hidden flex-1 overflow-hidden lg:block lg:rounded-l-[80px]"
+        className="relative hidden flex-1 overflow-hidden bg-brand-900 bg-cover bg-center lg:block lg:rounded-l-[80px]"
         style={{
+          // Spec: linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.1) 79%) over the photo.
+          // Slightly stronger at the foot so the white statement stays legible on the field.
           backgroundImage:
-            'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.25) 80%), radial-gradient(120% 80% at 80% 10%, #9e77ed 0%, #6941c6 45%, #42307d 100%)',
+            'linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.1) 55%, rgba(0,0,0,0.55) 100%), url(/images/login-panel.jpg)',
         }}
       >
-        <svg className="absolute inset-0 h-full w-full opacity-[0.12]" aria-hidden>
-          <defs>
-            <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse">
-              <path d="M48 0H0V48" fill="none" stroke="white" strokeWidth="1" />
-            </pattern>
-          </defs>
-          <rect width="100%" height="100%" fill="url(#grid)" />
-        </svg>
-
-        <div className="absolute inset-x-14 bottom-14 flex flex-col gap-6 text-white">
+        <div className="absolute inset-x-14 bottom-14 flex flex-col gap-6 text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.35)]">
           <p className="text-[36px] font-medium leading-[44px] tracking-[-0.02em]">
             Independent eyes on every tonne financed, from procurement to repayment.
           </p>
