@@ -79,6 +79,15 @@ export function TransactionReadOnly({
               {r.version > 1 ? <span className="ml-2 text-xs font-normal text-neutral-500">v{r.version}</span> : null}
             </span>
             <span className="whitespace-normal text-neutral-600">{r.narrative}</span>
+            {r.observedMetrics.length > 0 ? (
+              <span className="mt-1 flex flex-wrap gap-1.5">
+                {r.observedMetrics.map((o) => (
+                  <span key={o.label} className="inline-flex items-center gap-1 rounded-md bg-neutral-100 px-2 py-0.5 text-xs text-neutral-700">
+                    <span className="font-medium">{o.label}</span> {o.value}
+                  </span>
+                ))}
+              </span>
+            ) : null}
           </span>,
           <TextWithSupport key="v" text={formatVolume(r.verifiedActualVolume, t.volumeUnit)} support={r.verifiedActualVolume === null ? 'Not recorded' : `of ${formatVolume(t.expectedVolume, t.volumeUnit)} expected`} />,
           files.length === 0 ? (

@@ -5,6 +5,8 @@
  * rule data and audit details.
  */
 
+import { sql } from 'drizzle-orm';
+import type { ObservedMetric } from '@/lib/domain/types';
 import { index, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 export const users = sqliteTable(
@@ -74,6 +76,7 @@ export const milestones = sqliteTable(
     transactionId: text('transaction_id').notNull(),
     title: text('title').notNull(),
     dueDate: text('due_date').notNull(),
+    expectedValue: text('expected_value'),
     status: text('status', { enum: ['pending', 'done'] }).notNull(),
   },
   (t) => [index('milestones_txn_idx').on(t.transactionId)],
@@ -88,6 +91,7 @@ export const reports = sqliteTable(
     title: text('title').notNull(),
     narrative: text('narrative').notNull(),
     verifiedActualVolume: real('verified_actual_volume'),
+    observedMetrics: text('observed_metrics', { mode: 'json' }).$type<ObservedMetric[]>().notNull().default(sql`'[]'`),
     version: integer('version').notNull(),
     createdAt: text('created_at').notNull(),
     createdBy: text('created_by').notNull(),

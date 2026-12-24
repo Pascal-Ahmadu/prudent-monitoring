@@ -111,10 +111,10 @@ export function AddPartyModal({ kind, size = 'md' }: { kind: 'investee' | 'inves
             <PlusIcon className="h-5 w-5" aria-hidden />
             Add another
           </button>
-          <ActionFeedback state={state} pending={pending} />
           {!pending && succeeded ? <FormMessage tone="success" message={state.message} /> : null}
         </form>
       </Modal>
+      <ActionFeedback state={state} pending={pending} />
     </>
   );
 }

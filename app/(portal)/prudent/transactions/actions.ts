@@ -30,6 +30,13 @@ function nairaField(formData: FormData, key: string): number {
   return Number.isFinite(n) && n >= 0 ? nairaToKobo(n) : Number.NaN;
 }
 
+/** Parallel metricLabel/metricValue rows: rows with both cells empty are dropped, half-filled rows are kept so validation reports them. */
+function observedMetrics(formData: FormData): { label: string; value: string }[] {
+  const labels = formData.getAll('metricLabel').map((v) => String(v).trim());
+  const values = formData.getAll('metricValue').map((v) => String(v).trim());
+  return labels.map((label, i) => ({ label, value: values[i] ?? '' })).filter((m) => m.label || m.value);
+}
+
 const TRANSACTION_FIELDS = [
   'investeeId',
   'investorId',
@@ -91,10 +98,10 @@ export async function assignInvestorAction(_prev: ActionState, formData: FormDat
 export async function addMilestoneAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const session = await requireSession('prudent');
   const transactionId = str(formData, 'transactionId');
-  const values = formValues(formData, ['title', 'dueDate']);
+  const values = formValues(formData, ['title', 'dueDate', 'expectedValue']);
   try {
     const { app } = await getServices();
-    await app.addMilestone(session, { transactionId, title: str(formData, 'title'), dueDate: str(formData, 'dueDate') });
+    await app.addMilestone(session, { transactionId, title: str(formData, 'title'), dueDate: str(formData, 'dueDate'), expectedValue: str(formData, 'expectedValue') || null });
   } catch (e) {
     return stateFromError(e, values);
   }
@@ -126,6 +133,7 @@ export async function createDraftReportAction(_prev: ActionState, formData: Form
       title: str(formData, 'title'),
       narrative: str(formData, 'narrative'),
       verifiedActualVolume: optionalNumber(formData, 'verifiedActualVolume'),
+      observedMetrics: observedMetrics(formData),
     });
   } catch (e) {
     return stateFromError(e, values);
@@ -144,6 +152,7 @@ export async function updateDraftReportAction(_prev: ActionState, formData: Form
       title: str(formData, 'title'),
       narrative: str(formData, 'narrative'),
       verifiedActualVolume: optionalNumber(formData, 'verifiedActualVolume'),
+      observedMetrics: observedMetrics(formData),
     });
   } catch (e) {
     return stateFromError(e, values);

@@ -45,6 +45,9 @@ export function ReportList({
                   {r.version > 1 ? <Badge tone="neutral">v{r.version}</Badge> : null}
                 </div>
                 <p className="text-sm text-neutral-700">{r.narrative}</p>
+                {r.observedMetrics.length > 0 ? (
+                  <p className="text-xs text-neutral-600">{r.observedMetrics.map((o) => `${o.label}: ${o.value}`).join(' · ')}</p>
+                ) : null}
                 <p className="text-xs text-neutral-500">
                   Verified volume: <span className="text-neutral-800">{formatVolume(r.verifiedActualVolume, volumeUnit)}</span> · Created{' '}
                   {formatDateTime(r.createdAt)}

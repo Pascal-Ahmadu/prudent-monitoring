@@ -21,6 +21,17 @@ Feature: End-to-end transaction monitoring workflow
     And Prudent adds a second milestone "Shipment to Lagos port" due on "2026-12-31"
     Then "Investor A" and "Alpha Commodities" each see 2 milestones on the transaction
 
+  Scenario: A milestone carries the value it is expected to reach
+    Given the Alpha sesame transaction exists
+    When Prudent adds a milestone "Procurement complete" due on "2026-11-30" expecting "100 MT procured"
+    Then the milestone "Procurement complete" shows an expected value of "100 MT procured"
+
+  Scenario: A monitoring report records other observed metrics
+    Given the Alpha sesame transaction exists
+    When Prudent creates a draft monitoring report "Field visit 1" recording a verified volume of 80 and observed metrics "Bags counted: 1,600 x 50 kg; Moisture: 6.8%"
+    Then the report "Field visit 1" lists 2 observed metrics
+    And the observed metric "Moisture" reads "6.8%"
+
   Scenario: Step 3 - Prudent records a monitoring exercise as a draft with evidence
     Given the Alpha sesame transaction exists with its milestones
     When Prudent creates a draft monitoring report "Field visit 1" recording a verified volume of 80

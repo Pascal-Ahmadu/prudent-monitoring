@@ -163,7 +163,7 @@ describe('milestone overdue rule', () => {
   it('a milestone due today is not overdue', () => {
     const input = baseInput('alpha');
     input.milestones = [
-      { id: 'ms-today', transactionId: input.transaction.id, title: 'Today', dueDate: '2026-12-23', status: 'pending' },
+      { id: 'ms-today', transactionId: input.transaction.id, title: 'Today', dueDate: '2026-12-23', expectedValue: null, status: 'pending' },
     ];
     expect(rulesOf(input)).not.toContain('milestone_overdue');
   });
@@ -171,7 +171,7 @@ describe('milestone overdue rule', () => {
   it('a milestone due yesterday is overdue', () => {
     const input = baseInput('alpha');
     input.milestones = [
-      { id: 'ms-y', transactionId: input.transaction.id, title: 'Yesterday', dueDate: '2026-12-22', status: 'pending' },
+      { id: 'ms-y', transactionId: input.transaction.id, title: 'Yesterday', dueDate: '2026-12-22', expectedValue: null, status: 'pending' },
     ];
     expect(rulesOf(input)).toContain('milestone_overdue');
   });

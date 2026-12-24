@@ -13,7 +13,7 @@
  * Investor A exposure ₦130m. Investor B exposure ₦50m.
  */
 
-import type { Milestone, MonitoringReport, Repayment, Transaction } from '@/lib/domain/types';
+import type { Milestone, MonitoringReport, ObservedMetric, Repayment, Transaction } from '@/lib/domain/types';
 
 export const KOBO_PER_NAIRA = 100;
 const naira = (n: number) => n * KOBO_PER_NAIRA;
@@ -96,6 +96,7 @@ export const REPAYMENTS: Repayment[] = [
 ];
 
 const reportDefaults = {
+  observedMetrics: [] as ObservedMetric[],
   version: 1,
   createdBy: PRUDENT_USER.id,
   verifiedAt: null,
@@ -114,6 +115,11 @@ export const REPORTS: MonitoringReport[] = [
     title: 'Field visit 1: Kano warehouse',
     narrative: '80 MT of sesame sighted and weighed at the Kano warehouse. Bags tagged and photographed.',
     verifiedActualVolume: 80,
+    observedMetrics: [
+      { label: 'Bags counted', value: '1,600 x 50 kg' },
+      { label: 'Moisture', value: '6.8%' },
+      { label: 'Storage', value: 'Dry, palletised, tarpaulin cover' },
+    ],
     createdAt: '2026-11-01T09:00:00Z',
     verifiedAt: '2026-11-02T09:00:00Z',
     verifiedBy: PRUDENT_USER.id,
@@ -165,6 +171,7 @@ export const MILESTONES: Milestone[] = [
     transactionId: TRANSACTIONS.alpha.id,
     title: 'Procurement complete',
     dueDate: '2026-11-30',
+    expectedValue: '100 MT procured',
     status: 'done',
   },
   {
@@ -172,6 +179,7 @@ export const MILESTONES: Milestone[] = [
     transactionId: TRANSACTIONS.alpha.id,
     title: 'Shipment to Lagos port',
     dueDate: '2026-12-31',
+    expectedValue: '100 MT shipped',
     status: 'pending',
   },
   {
@@ -179,6 +187,7 @@ export const MILESTONES: Milestone[] = [
     transactionId: TRANSACTIONS.horizon.id,
     title: 'Procurement complete',
     dueDate: '2026-12-15',
+    expectedValue: '120 MT procured',
     status: 'pending', // overdue relative to the fixed "now" used in tests
   },
 ];

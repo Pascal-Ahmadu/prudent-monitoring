@@ -122,7 +122,7 @@ export async function seedSampleData(deps: SeedDeps): Promise<SeedResult> {
     result.transactionIds.set(investeeName(sample.investeeId), txn.id);
 
     for (const m of MILESTONES.filter((m) => m.transactionId === sample.id)) {
-      const created = await app.addMilestone(prudentSession, { transactionId: txn.id, title: m.title, dueDate: m.dueDate });
+      const created = await app.addMilestone(prudentSession, { transactionId: txn.id, title: m.title, dueDate: m.dueDate, expectedValue: m.expectedValue });
       if (m.status === 'done') await app.completeMilestone(prudentSession, created.id);
     }
 
@@ -133,6 +133,7 @@ export async function seedSampleData(deps: SeedDeps): Promise<SeedResult> {
         title: r.title,
         narrative: r.narrative,
         verifiedActualVolume: r.verifiedActualVolume,
+        observedMetrics: r.observedMetrics,
       });
       if (r.status === 'published') {
         clock.set(r.verifiedAt!);

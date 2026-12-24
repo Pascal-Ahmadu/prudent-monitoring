@@ -130,11 +130,11 @@ export function AddUserModal({
                 </button>
               </div>
             </div>
-            <ActionFeedback state={state} pending={pending} />
             {!pending && fresh && state.ok === false && errors?.partyId ? <FormMessage message={errors.partyId} /> : null}
           </form>
         )}
       </Modal>
+      <ActionFeedback state={state} pending={pending} />
     </>
   );
 }

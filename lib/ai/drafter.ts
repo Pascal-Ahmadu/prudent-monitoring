@@ -47,7 +47,8 @@ export function alertFacts(alert: Alert, view: TransactionView, now: string): st
     `Expected volume: ${formatVolume(t.expectedVolume, t.volumeUnit)}; verified volume: ${formatVolume(m.verifiedActualVolume, t.volumeUnit)}; procurement deviation: ${m.procurementDeviation === null ? 'not verified yet' : formatPercent(m.procurementDeviation)} (threshold ${formatPercent(t.deviationThreshold)})`,
     `Projected selling price: ${formatNaira(t.projectedSellingPricePerUnitKobo)} per ${t.volumeUnit}; market price: ${price ? `${formatNaira(price.pricePerUnitKobo)} per ${price.unit} from ${price.source}${price.isSimulated ? ' (simulated, not market data)' : ''}${price.isStale ? ' (stale)' : ''}` : 'none stored'}`,
     `Price exposure vs projection: ${m.priceExposure === null ? 'unknown' : formatPercent(m.priceExposure)}`,
-    `Milestones: ${view.milestones.map((x) => `${x.title} (due ${formatDate(x.dueDate)}, ${x.status})`).join('; ') || 'none'}`,
+    `Milestones: ${view.milestones.map((x) => `${x.title} (due ${formatDate(x.dueDate)}, ${x.status}${x.expectedValue ? `, expected ${x.expectedValue}` : ''})`).join('; ') || 'none'}`,
+    `Other metrics observed in published reports: ${view.reports.filter((r) => r.status === 'published').flatMap((r) => r.observedMetrics.map((o) => `${o.label}: ${o.value}`)).join('; ') || 'none'}`,
     `Published reports: ${view.reports.filter((r) => r.status === 'published').length}; latest verified volume in a report: ${
       view.reports
         .filter((r) => r.status === 'published' && r.verifiedActualVolume !== null)

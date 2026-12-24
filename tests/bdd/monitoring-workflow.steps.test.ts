@@ -212,4 +212,43 @@ describeFeature(feature, ({ Background, Scenario, BeforeEachScenario }) => {
       expect(await world.exposureOf(investor)).toBe(naira(amount));
     });
   });
+
+  Scenario('A milestone carries the value it is expected to reach', ({ Given, When, Then }) => {
+    Given('the Alpha sesame transaction exists', async () => {
+      await world.setupAlpha();
+    });
+    When('Prudent adds a milestone {string} due on {string} expecting {string}', async (_: unknown, title: string, due: string, expected: string) => {
+      await world.app.addMilestone(world.prudent, { transactionId: world.transactionOf(), title, dueDate: due, expectedValue: expected });
+    });
+    Then('the milestone {string} shows an expected value of {string}', async (_: unknown, title: string, expected: string) => {
+      const view = await world.app.getTransaction(world.prudent, world.transactionOf());
+      expect(view.milestones.find((m) => m.title === title)?.expectedValue).toBe(expected);
+    });
+  });
+
+  Scenario('A monitoring report records other observed metrics', ({ Given, When, Then, And }) => {
+    Given('the Alpha sesame transaction exists', async () => {
+      await world.setupAlpha();
+    });
+    When(
+      'Prudent creates a draft monitoring report {string} recording a verified volume of {int} and observed metrics {string}',
+      async (_: unknown, title: string, volume: number, metrics: string) => {
+        const observedMetrics = metrics.split(';').map((pair) => {
+          const [label, ...rest] = pair.split(':');
+          return { label: label.trim(), value: rest.join(':').trim() };
+        });
+        const report = await world.app.createDraftReport(world.prudent, { transactionId: world.transactionOf(), title, narrative: 'Visit', verifiedActualVolume: volume, observedMetrics });
+        world.currentReportId = report.id;
+      },
+    );
+    Then('the report {string} lists {int} observed metrics', async (_: unknown, title: string, count: number) => {
+      const view = await world.app.getTransaction(world.prudent, world.transactionOf());
+      expect(view.reports.find((r) => r.title === title)?.observedMetrics).toHaveLength(count);
+    });
+    And('the observed metric {string} reads {string}', async (_: unknown, label: string, value: string) => {
+      const view = await world.app.getTransaction(world.prudent, world.transactionOf());
+      const metric = view.reports.flatMap((r) => r.observedMetrics).find((m) => m.label === label);
+      expect(metric?.value).toBe(value);
+    });
+  });
 });

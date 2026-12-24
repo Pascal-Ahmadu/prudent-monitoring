@@ -35,8 +35,8 @@ export async function GET(request: Request): Promise<Response> {
       .flatMap((v) => v.reports.map((r) => ({ v, r })))
       .filter(({ r }) => inRange(r.createdAt, query.from, query.to))
       .filter(({ r }) => !query.tab || r.status === query.tab)
-      .map(({ v, r }) => [r.id, v.transaction.id, v.investee.name, v.investor.name, r.title, r.status, r.version, r.verifiedActualVolume, v.transaction.volumeUnit, r.createdAt, r.verifiedAt, r.publishedAt]);
-    body = csv([['report_id', 'transaction_id', 'investee', 'investor', 'title', 'status', 'version', 'verified_volume', 'volume_unit', 'created_at', 'verified_at', 'published_at'], ...rows]);
+      .map(({ v, r }) => [r.id, v.transaction.id, v.investee.name, v.investor.name, r.title, r.status, r.version, r.verifiedActualVolume, v.transaction.volumeUnit, r.observedMetrics.map((o) => `${o.label}: ${o.value}`).join('; '), r.createdAt, r.verifiedAt, r.publishedAt]);
+    body = csv([['report_id', 'transaction_id', 'investee', 'investor', 'title', 'status', 'version', 'verified_volume', 'volume_unit', 'observed_metrics', 'created_at', 'verified_at', 'published_at'], ...rows]);
   } else if (query.view === 'repayments') {
     name = 'repayments';
     const rows = views

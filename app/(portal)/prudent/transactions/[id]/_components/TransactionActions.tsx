@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { DateField } from '@/components/ui/date-field';
 import { InputField } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
+import { ObservedMetricsFields } from '@/components/portal/ObservedMetricsFields';
 import { SelectField, type SelectOption } from '@/components/ui/select';
 import { TextareaField } from '@/components/ui/textarea';
 import { addMilestoneAction, assignInvestorAction, createDraftReportAction, recordRepaymentAction } from '../../actions';
@@ -76,7 +77,6 @@ export function TransactionActions({
           <input type="hidden" name="transactionId" value={transactionId} />
           <InputField id="amountNaira" name="amountNaira" type="number" inputMode="decimal" min={0} step="any" label="Amount (₦)" icon={BanknotesIcon} placeholder="10,000,000" defaultValue={repayment.values?.amountNaira ?? ''} error={e(repayment, 'amountNaira') ?? humanizeFieldError(repayment.errors?.amountKobo)} required />
           <DateField id="paidOn" name="paidOn" label="Paid on" defaultValue={repayment.values?.paidOn ?? ''} error={e(repayment, 'paidOn') ?? humanizeFieldError(repayment.errors?.paidAt)} required />
-          <ActionFeedback state={repayment.state} pending={repayment.pending} successTitle="Repayment recorded" />
         </form>
       </Modal>
 
@@ -101,7 +101,7 @@ export function TransactionActions({
           <input type="hidden" name="transactionId" value={transactionId} />
           <InputField id="milestone-title" name="title" label="Title" placeholder="e.g. Procurement complete" defaultValue={milestone.values?.title ?? ''} error={e(milestone, 'title')} required />
           <DateField id="milestone-due" name="dueDate" label="Due date" defaultValue={milestone.values?.dueDate ?? ''} error={e(milestone, 'dueDate')} required />
-          <ActionFeedback state={milestone.state} pending={milestone.pending} successTitle="Milestone added" />
+          <InputField id="milestone-expected" name="expectedValue" label="Expected value" placeholder="e.g. 100 MT procured" hint="What this step should reach, so the visit can check plan against actual." defaultValue={milestone.values?.expectedValue ?? ''} error={e(milestone, 'expectedValue')} maxLength={120} />
         </form>
       </Modal>
 
@@ -139,7 +139,8 @@ export function TransactionActions({
             defaultValue={report.values?.verifiedActualVolume ?? ''}
             error={e(report, 'verifiedActualVolume')}
           />
-          <ActionFeedback state={report.state} pending={report.pending} successTitle="Draft saved" />
+          <ObservedMetricsFields disabled={report.pending} />
+          {report.errors?.observedMetrics ? <p className="text-sm text-error-600">{report.errors.observedMetrics}</p> : null}
         </form>
       </Modal>
 
@@ -163,9 +164,12 @@ export function TransactionActions({
         <form id="reassign-form" action={reassign.formAction} noValidate className="flex flex-col gap-3">
           <input type="hidden" name="transactionId" value={transactionId} />
           <SelectField id="reassign-investor" name="investorId" label="Investor" options={investors} defaultValue={currentInvestorId} error={e(reassign, 'investorId')} required />
-          <ActionFeedback state={reassign.state} pending={reassign.pending} successTitle="Investor reassigned" />
         </form>
       </Modal>
+      <ActionFeedback state={repayment.state} pending={repayment.pending} successTitle="Repayment recorded" />
+      <ActionFeedback state={milestone.state} pending={milestone.pending} successTitle="Milestone added" />
+      <ActionFeedback state={report.state} pending={report.pending} successTitle="Draft saved" />
+      <ActionFeedback state={reassign.state} pending={reassign.pending} successTitle="Investor reassigned" />
     </div>
   );
 }

@@ -48,12 +48,12 @@ INSERT INTO "audit_log" ("id", "actor_user_id", "action", "entity_type", "entity
 INSERT INTO "audit_log" ("id", "actor_user_id", "action", "entity_type", "entity_id", "at", "details") VALUES ('audit-23', 'u-prudent', 'repayment.recorded', 'repayment', 'rep-2', '2026-11-20T10:00:00Z', '{"transactionId":"txn-3","amountKobo":1000000000,"outstandingAfterKobo":5000000000}');
 
 -- credentials (6)
-INSERT INTO "credentials" ("id", "password_hash") VALUES ('u-prudent', 'pbkdf2-sha256$100000$fQPGQ4umrvYxeaqPTJO1hA==$rzbIUXhGGNktmpe3SPMEQtWHpvFrfCVrQVjcyzEivfI=');
-INSERT INTO "credentials" ("id", "password_hash") VALUES ('u-inv-1', 'pbkdf2-sha256$100000$lhnmtze+DFDMRlBCRD+OzA==$G/KKUpo/iB0szlpMbx8N2JJdprPUb9z9xURfKC6agQo=');
-INSERT INTO "credentials" ("id", "password_hash") VALUES ('u-inv-2', 'pbkdf2-sha256$100000$EpiODYQlKRJz5jqF9HFxYg==$NVmWvCsU3yfFDIDEbRSdZ30Q7Xr0qk9mfqubjvCArEg=');
-INSERT INTO "credentials" ("id", "password_hash") VALUES ('u-ivt-1', 'pbkdf2-sha256$100000$PDhDl79FRYw0mv2bHnDoCg==$cGLuxQLD2XLGqSvOzn4oTnRrh+G3CfRmZVO123eBw5o=');
-INSERT INTO "credentials" ("id", "password_hash") VALUES ('u-ivt-2', 'pbkdf2-sha256$100000$+APdIFvC9EPnsn6jYnT27w==$/eVkVe79DQFNwSt2jGf/eMaLp2pcXc9oP7M5hlYGmXc=');
-INSERT INTO "credentials" ("id", "password_hash") VALUES ('u-ivt-3', 'pbkdf2-sha256$100000$7M/GzzLR/e/J4XkTKo5JdA==$KJpk7Zz2+9JicRZ3b3NH05svbvaQILMbwPVu8eUsYYo=');
+INSERT INTO "credentials" ("id", "password_hash") VALUES ('u-prudent', 'pbkdf2-sha256$100000$bm9IKYB2TMMoyGpJVEXZkw==$nUxHVuZZ1kHDo4oPvGaac38E/68hED0Uac5ey6hM9Xo=');
+INSERT INTO "credentials" ("id", "password_hash") VALUES ('u-inv-1', 'pbkdf2-sha256$100000$wyhJP5LsT04G9Fm1dnE5iQ==$7YUJ35cacEx6VuxslbeispDqzlnd+g7Ytr8jRX6eYBc=');
+INSERT INTO "credentials" ("id", "password_hash") VALUES ('u-inv-2', 'pbkdf2-sha256$100000$s6zbo55r04OfuLC6PFtZFg==$5lquXplL4zyfrICaPhhxTv6qLMixFX/qu9/zRmUuMJ4=');
+INSERT INTO "credentials" ("id", "password_hash") VALUES ('u-ivt-1', 'pbkdf2-sha256$100000$BUSGcBB3ba7K8E9N+QJzUQ==$BssSssEbUQT8K068z2Tnoi7tdDVooGQuXflnlGvLXEg=');
+INSERT INTO "credentials" ("id", "password_hash") VALUES ('u-ivt-2', 'pbkdf2-sha256$100000$m+a2OtEnGmM8B1m7z+Tmpw==$iEa3f6ZzpngZEiTl3OipdAuFtpRoufgFSd1SD3cO72k=');
+INSERT INTO "credentials" ("id", "password_hash") VALUES ('u-ivt-3', 'pbkdf2-sha256$100000$4P+rjMmS3475KDQlZ+LRXw==$STSAXTC4Me/dYUwRzKgfxq888iSA8agX4N9w+5f2upg=');
 
 -- investees (3)
 INSERT INTO "investees" ("id", "name", "sector") VALUES ('ivt-1', 'Alpha Commodities', 'Agriculture');
@@ -65,9 +65,9 @@ INSERT INTO "investors" ("id", "name") VALUES ('inv-1', 'Investor A');
 INSERT INTO "investors" ("id", "name") VALUES ('inv-2', 'Investor B');
 
 -- milestones (3)
-INSERT INTO "milestones" ("id", "transaction_id", "title", "due_date", "status") VALUES ('ms-1', 'txn-1', 'Procurement complete', '2026-11-30', 'done');
-INSERT INTO "milestones" ("id", "transaction_id", "title", "due_date", "status") VALUES ('ms-2', 'txn-1', 'Shipment to Lagos port', '2026-12-31', 'pending');
-INSERT INTO "milestones" ("id", "transaction_id", "title", "due_date", "status") VALUES ('ms-3', 'txn-2', 'Procurement complete', '2026-12-15', 'pending');
+INSERT INTO "milestones" ("id", "transaction_id", "title", "due_date", "status", "expected_value") VALUES ('ms-1', 'txn-1', 'Procurement complete', '2026-11-30', 'done', '100 MT procured');
+INSERT INTO "milestones" ("id", "transaction_id", "title", "due_date", "status", "expected_value") VALUES ('ms-2', 'txn-1', 'Shipment to Lagos port', '2026-12-31', 'pending', '100 MT shipped');
+INSERT INTO "milestones" ("id", "transaction_id", "title", "due_date", "status", "expected_value") VALUES ('ms-3', 'txn-2', 'Procurement complete', '2026-12-15', 'pending', '120 MT procured');
 
 -- repayments (2)
 INSERT INTO "repayments" ("id", "transaction_id", "amount_kobo", "paid_at") VALUES ('rep-1', 'txn-1', 2000000000, '2026-11-15T10:00:00Z');
@@ -84,10 +84,10 @@ INSERT INTO "report_events" ("id", "report_id", "type", "version", "actor_user_i
 INSERT INTO "report_events" ("id", "report_id", "type", "version", "actor_user_id", "at", "note") VALUES ('rev-8', 'rpt-4', 'published', 1, 'u-prudent', '2026-11-07T09:00:00Z', NULL);
 
 -- reports (4)
-INSERT INTO "reports" ("id", "transaction_id", "status", "title", "narrative", "verified_actual_volume", "version", "created_at", "created_by", "verified_at", "verified_by", "published_at", "published_by") VALUES ('rpt-1', 'txn-1', 'published', 'Field visit 1: Kano warehouse', '80 MT of sesame sighted and weighed at the Kano warehouse. Bags tagged and photographed.', 80, 1, '2026-11-01T09:00:00Z', 'u-prudent', '2026-11-02T09:00:00Z', 'u-prudent', '2026-11-03T09:00:00Z', 'u-prudent');
-INSERT INTO "reports" ("id", "transaction_id", "status", "title", "narrative", "verified_actual_volume", "version", "created_at", "created_by", "verified_at", "verified_by", "published_at", "published_by") VALUES ('rpt-2', 'txn-1', 'draft', 'Field visit 2: follow-up', 'Investee claims additional 15 MT procured; not yet sighted.', 95, 1, '2026-12-01T09:00:00Z', 'u-prudent', NULL, NULL, NULL, NULL);
-INSERT INTO "reports" ("id", "transaction_id", "status", "title", "narrative", "verified_actual_volume", "version", "created_at", "created_by", "verified_at", "verified_by", "published_at", "published_by") VALUES ('rpt-3', 'txn-2', 'draft', 'Initial site visit', 'Visit scheduled; no volumes verified.', NULL, 1, '2026-12-10T09:00:00Z', 'u-prudent', NULL, NULL, NULL, NULL);
-INSERT INTO "reports" ("id", "transaction_id", "status", "title", "narrative", "verified_actual_volume", "version", "created_at", "created_by", "verified_at", "verified_by", "published_at", "published_by") VALUES ('rpt-4', 'txn-3', 'published', 'Mine-site inspection', '40 MT of spodumene concentrate stockpiled and sampled.', 40, 1, '2026-11-05T09:00:00Z', 'u-prudent', '2026-11-06T09:00:00Z', 'u-prudent', '2026-11-07T09:00:00Z', 'u-prudent');
+INSERT INTO "reports" ("id", "transaction_id", "status", "title", "narrative", "verified_actual_volume", "version", "created_at", "created_by", "verified_at", "verified_by", "published_at", "published_by", "observed_metrics") VALUES ('rpt-1', 'txn-1', 'published', 'Field visit 1: Kano warehouse', '80 MT of sesame sighted and weighed at the Kano warehouse. Bags tagged and photographed.', 80, 1, '2026-11-01T09:00:00Z', 'u-prudent', '2026-11-02T09:00:00Z', 'u-prudent', '2026-11-03T09:00:00Z', 'u-prudent', '[{"label":"Bags counted","value":"1,600 x 50 kg"},{"label":"Moisture","value":"6.8%"},{"label":"Storage","value":"Dry, palletised, tarpaulin cover"}]');
+INSERT INTO "reports" ("id", "transaction_id", "status", "title", "narrative", "verified_actual_volume", "version", "created_at", "created_by", "verified_at", "verified_by", "published_at", "published_by", "observed_metrics") VALUES ('rpt-2', 'txn-1', 'draft', 'Field visit 2: follow-up', 'Investee claims additional 15 MT procured; not yet sighted.', 95, 1, '2026-12-01T09:00:00Z', 'u-prudent', NULL, NULL, NULL, NULL, '[]');
+INSERT INTO "reports" ("id", "transaction_id", "status", "title", "narrative", "verified_actual_volume", "version", "created_at", "created_by", "verified_at", "verified_by", "published_at", "published_by", "observed_metrics") VALUES ('rpt-3', 'txn-2', 'draft', 'Initial site visit', 'Visit scheduled; no volumes verified.', NULL, 1, '2026-12-10T09:00:00Z', 'u-prudent', NULL, NULL, NULL, NULL, '[]');
+INSERT INTO "reports" ("id", "transaction_id", "status", "title", "narrative", "verified_actual_volume", "version", "created_at", "created_by", "verified_at", "verified_by", "published_at", "published_by", "observed_metrics") VALUES ('rpt-4', 'txn-3', 'published', 'Mine-site inspection', '40 MT of spodumene concentrate stockpiled and sampled.', 40, 1, '2026-11-05T09:00:00Z', 'u-prudent', '2026-11-06T09:00:00Z', 'u-prudent', '2026-11-07T09:00:00Z', 'u-prudent', '[]');
 
 -- transactions (3)
 INSERT INTO "transactions" ("id", "investee_id", "investor_id", "commodity", "sector", "start_date", "end_date", "capital_deployed_kobo", "expected_volume", "volume_unit", "procurement_price_per_unit_kobo", "projected_selling_price_per_unit_kobo", "deviation_threshold") VALUES ('txn-1', 'ivt-1', 'inv-1', 'sesame', 'Agriculture', '2026-10-01', '2027-03-31', 10000000000, 100, 'MT', 90000000, 115000000, 0.1);

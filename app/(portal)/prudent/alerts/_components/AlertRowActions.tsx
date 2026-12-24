@@ -87,7 +87,6 @@ export function AlertRowActions({ alert, transactionLabel, aiEnabled = false }: 
           >
             {ackPending ? 'Saving…' : 'Acknowledge'}
           </ConfirmButton>
-          <ActionFeedback state={ack} pending={ackPending} successTitle="Alert acknowledged" />
         </div>
       ) : null}
       <Button type="button" variant="secondary" size="md" onClick={() => setOpenRecommend(true)} className="h-9 px-3">
@@ -129,7 +128,6 @@ export function AlertRowActions({ alert, transactionLabel, aiEnabled = false }: 
             required
           />
           {aiEnabled ? <DraftButton alertId={alert.id} kind="recommendation" onDraft={setRecommendation} disabled={recommendPending} /> : null}
-          <ActionFeedback state={rec} pending={recommendPending} successTitle="Recommendation sent" />
         </form>
       </Modal>
 
@@ -165,9 +163,11 @@ export function AlertRowActions({ alert, transactionLabel, aiEnabled = false }: 
             required
           />
           {aiEnabled ? <DraftButton alertId={alert.id} kind="resolution" onDraft={setNote} disabled={resolvePending} /> : null}
-          <ActionFeedback state={res} pending={resolvePending} successTitle="Alert resolved" />
         </form>
       </Modal>
+      <ActionFeedback state={ack} pending={ackPending} successTitle="Alert acknowledged" />
+      <ActionFeedback state={rec} pending={recommendPending} successTitle="Recommendation sent" />
+      <ActionFeedback state={res} pending={resolvePending} successTitle="Alert resolved" />
     </div>
   );
 }

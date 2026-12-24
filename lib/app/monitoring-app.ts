@@ -333,6 +333,7 @@ export const createMonitoringApp: CreateMonitoringApp = ({ store, clock, ids }) 
         title: data.title,
         narrative: data.narrative,
         verifiedActualVolume: data.verifiedActualVolume,
+        observedMetrics: data.observedMetrics,
         version: 1,
         createdAt: now,
         createdBy: session.userId,

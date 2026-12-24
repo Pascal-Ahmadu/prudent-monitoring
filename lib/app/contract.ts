@@ -28,6 +28,7 @@ import type {
   Kobo,
   Milestone,
   MonitoringReport,
+  ObservedMetric,
   Recommendation,
   Repayment,
   ReportEvent,
@@ -122,6 +123,8 @@ export interface NewMilestoneInput {
   title: string;
   /** YYYY-MM-DD */
   dueDate: string;
+  /** What the milestone should reach, in words. */
+  expectedValue?: string | null;
 }
 
 export interface NewReportInput {
@@ -129,9 +132,10 @@ export interface NewReportInput {
   title: string;
   narrative: string;
   verifiedActualVolume?: number | null;
+  observedMetrics?: ObservedMetric[];
 }
 
-export type DraftReportPatch = Partial<Pick<NewReportInput, 'title' | 'narrative' | 'verifiedActualVolume'>>;
+export type DraftReportPatch = Partial<Pick<NewReportInput, 'title' | 'narrative' | 'verifiedActualVolume' | 'observedMetrics'>>;
 
 export interface AmendReportInput {
   narrative: string;

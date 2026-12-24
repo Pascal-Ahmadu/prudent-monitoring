@@ -26,7 +26,10 @@ export function MilestoneList({
           <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3">
             <div className="flex flex-col gap-0.5">
               <span className="font-medium text-neutral-900">{m.title}</span>
-              <span className="text-sm text-neutral-600">Due {formatDate(m.dueDate)}</span>
+              <span className="text-sm text-neutral-600">
+                Due {formatDate(m.dueDate)}
+                {m.expectedValue ? ` · ${m.expectedValue}` : ''}
+              </span>
             </div>
             <div className="flex items-center gap-2">
               {overdue ? <Badge tone="error">Overdue</Badge> : null}

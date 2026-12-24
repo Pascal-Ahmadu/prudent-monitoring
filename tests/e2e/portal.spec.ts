@@ -81,6 +81,11 @@ test.describe('report lifecycle', () => {
 test.describe('alert triage', () => {
   test('acknowledge then resolve with a note', async ({ page }) => {
     await signIn(page, 'analyst@prudent.test', 'Prudent!2026');
+    // Make sure there is something to triage: the scheduled rules raise an
+    // overdue-milestone alert for Horizon whenever the seed's due date has passed.
+    await page.getByRole('button', { name: 'Run risk check' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Run risk check' }).click();
+    await expect(page.getByRole('status').filter({ hasText: /Risk check complete/ })).toBeVisible({ timeout: 30_000 });
     await page.goto('/prudent/alerts?tab=open');
     const rowsBefore = await page.locator('tbody tr').count();
     test.skip(rowsBefore === 0, 'no open alerts in this database');

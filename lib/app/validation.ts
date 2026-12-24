@@ -54,13 +54,18 @@ export const newMilestoneSchema = z.object({
   transactionId: id,
   title: nonEmpty,
   dueDate: isoDate,
+  expectedValue: z.string().trim().max(120).nullable().optional().default(null),
 });
+
+export const observedMetricSchema = z.object({ label: nonEmpty.pipe(z.string().max(60)), value: nonEmpty.pipe(z.string().max(120)) });
+export const observedMetricsSchema = z.array(observedMetricSchema).max(20);
 
 export const newReportSchema = z.object({
   transactionId: id,
   title: nonEmpty,
   narrative: z.string().trim(),
   verifiedActualVolume: z.number().nonnegative().nullable().optional().default(null),
+  observedMetrics: observedMetricsSchema.optional().default([]),
 });
 
 export const draftReportPatchSchema = z
@@ -68,6 +73,7 @@ export const draftReportPatchSchema = z
     title: nonEmpty.optional(),
     narrative: z.string().trim().optional(),
     verifiedActualVolume: z.number().nonnegative().nullable().optional(),
+    observedMetrics: observedMetricsSchema.optional(),
   })
   .refine((p) => Object.keys(p).length > 0, { message: 'Nothing to update' });
 

@@ -82,6 +82,11 @@ export interface Repayment {
   paidAt: string;
 }
 
+export interface ObservedMetric {
+  label: string;
+  value: string;
+}
+
 export interface MonitoringReport {
   id: string;
   transactionId: string;
@@ -90,6 +95,8 @@ export interface MonitoringReport {
   narrative: string;
   /** Volume verified during the monitoring exercise, if recorded. */
   verifiedActualVolume: number | null;
+  /** Other metrics observed on the visit (stock on hand, moisture, sale price achieved). */
+  observedMetrics: ObservedMetric[];
   /** Incremented on every amendment after publication. Starts at 1. */
   version: number;
   /** ISO 8601 */
@@ -166,6 +173,8 @@ export interface Milestone {
   title: string;
   /** ISO 8601 date (YYYY-MM-DD) */
   dueDate: string;
+  /** What the milestone is expected to reach, in words, e.g. "100 MT procured". */
+  expectedValue: string | null;
   status: MilestoneStatus;
 }
 

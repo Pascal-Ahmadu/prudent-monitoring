@@ -8,6 +8,7 @@ export function report(seed: ReportSeed): MonitoringReport {
     title: `Report ${seed.id}`,
     narrative: '',
     verifiedActualVolume: null,
+    observedMetrics: [],
     version: 1,
     createdAt: '2026-12-01T00:00:00Z',
     createdBy: 'u-prudent',

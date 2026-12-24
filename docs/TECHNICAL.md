@@ -22,7 +22,7 @@ browser ──►  Next.js 16 (App Router) via OpenNext  ──►  lib/app (use
 Tables (Drizzle schema in `lib/db/schema.ts`): users, credentials, sessions, investors, investees, transactions, milestones, reports, report_events, evidence, repayments, alerts, recommendations, audit_log, price_snapshots, fx_rates.
 
 - **Money is integer kobo** everywhere (ADR 0003). Formatting happens at the edge.
-- **Reports carry a version**; every verify, publish and amend writes a `report_events` row, so history is reconstructible and amendments carry a reason.
+- **Reports carry a version**; every verify, publish and amend writes a `report_events` row, so history is reconstructible and amendments carry a reason. Besides the verified volume a report records other observed metrics (label and value pairs, stored as JSON); milestones record the value they are expected to reach.
 - **Audit log is append-only** and written by the use cases, not the UI. The dashboard's "monitoring activity" chart and "vs last month" deltas are computed from it.
 - **Seed data is produced through the use cases** (`scripts/generate-seed-sql.ts`), so the SQL in `drizzle/seed.sql` can never disagree with the rules (ADR 0007). CI fails if regenerating it changes the file.
 
@@ -72,12 +72,12 @@ One capability, behind a port (ADR 0010). The model receives structured facts ab
 
 ## 8. Testing
 
-440 tests in four layers, run by `npm test` and in CI:
+Over 470 tests in four layers, run by `npm test` and in CI (the browser layer by `npm run test:e2e`):
 
 - **Domain unit tests**: metrics, rules, timelines, unit conversions, money.
 - **BDD features** (`features/*.feature`, `@amiceli/vitest-cucumber`): access control, report lifecycle, alerts, pricing, written from the brief before implementation.
 - **Adapter tests**: Drizzle store over `node:sqlite`, Yahoo provider against a captured fixture, Anthropic adapter and blob stores against fakes.
-- **Headless browser checks** during development (patchright) for every page at 1440px and 390px; not part of CI.
+- **Browser tests** (Playwright, `tests/e2e`): sign-in per role, the scoped 404, the report lifecycle through the UI, alert triage. Run in CI against the dev server and local D1.
 
 ## 9. Operations
 

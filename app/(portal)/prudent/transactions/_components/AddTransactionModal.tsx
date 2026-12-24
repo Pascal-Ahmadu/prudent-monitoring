@@ -148,10 +148,10 @@ export function AddTransactionModal({ investees, investors, size = 'md' }: { inv
             defaultValue={value('deviationThresholdPct')}
             error={errorFor('deviationThresholdPct')}
           />
-          <ActionFeedback state={state} pending={pending} />
           {!pending && state.ok === false && errors ? <FormMessage message={state.message} issues={issues} /> : null}
         </form>
       </Modal>
+      <ActionFeedback state={state} pending={pending} />
     </>
   );
 }

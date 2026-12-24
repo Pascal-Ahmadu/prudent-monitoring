@@ -10,6 +10,7 @@ import { FileDropzone } from '@/components/ui/file-dropzone';
 import { FormMessage } from '@/components/ui/form-message';
 import { InputField } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
+import { ObservedMetricsFields } from '@/components/portal/ObservedMetricsFields';
 import { TextareaField } from '@/components/ui/textarea';
 import type { ActionState } from '@/lib/server/actions';
 import { amendReportAction, publishReportAction, updateDraftReportAction, verifyReportAction } from '../../actions';
@@ -115,8 +116,6 @@ export function ReportRowActions({ report, transactionId, volumeUnit, uploadsEna
           </button>
         ) : null}
       </div>
-      <ActionFeedback state={verifyState} pending={verifyPending} successTitle="Report verified" />
-      <ActionFeedback state={publishState} pending={publishPending} successTitle="Report published" />
 
       <Modal
         open={edit.visible}
@@ -152,7 +151,8 @@ export function ReportRowActions({ report, transactionId, volumeUnit, uploadsEna
             defaultValue={edit.values?.verifiedActualVolume ?? (report.verifiedActualVolume === null ? '' : String(report.verifiedActualVolume))}
             error={e(edit, 'verifiedActualVolume')}
           />
-          <ActionFeedback state={edit.state} pending={edit.pending} successTitle="Draft saved" />
+          <ObservedMetricsFields initial={report.observedMetrics} disabled={edit.pending} />
+          {edit.errors?.observedMetrics ? <p className="text-sm text-error-600">{edit.errors.observedMetrics}</p> : null}
         </form>
       </Modal>
 
@@ -179,7 +179,6 @@ export function ReportRowActions({ report, transactionId, volumeUnit, uploadsEna
           <input type="hidden" name="transactionId" value={transactionId} />
           <TextareaField id={`amend-${report.id}-narrative`} name="narrative" label="Corrected narrative" defaultValue={amend.values?.narrative ?? report.narrative} error={e(amend, 'narrative')} rows={6} required />
           <InputField id={`amend-${report.id}-note`} name="note" label="Reason for the amendment" placeholder="e.g. Corrected the warehouse location after the investee's clarification." defaultValue={amend.values?.note ?? ''} error={e(amend, 'note')} required />
-          <ActionFeedback state={amend.state} pending={amend.pending} successTitle="Amendment published" />
         </form>
       </Modal>
 
@@ -205,6 +204,10 @@ export function ReportRowActions({ report, transactionId, volumeUnit, uploadsEna
           {uploadError ? <FormMessage message={uploadError} /> : null}
         </div>
       </Modal>
+      <ActionFeedback state={verifyState} pending={verifyPending} successTitle="Report verified" />
+      <ActionFeedback state={publishState} pending={publishPending} successTitle="Report published" />
+      <ActionFeedback state={edit.state} pending={edit.pending} successTitle="Draft saved" />
+      <ActionFeedback state={amend.state} pending={amend.pending} successTitle="Amendment published" />
     </div>
   );
 }

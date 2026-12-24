@@ -51,7 +51,7 @@ curl "http://localhost:8787/__scheduled?cron=0+*/6+*+*+*"
 
 ```bash
 npm run check         # lint, typecheck, tests
-npm test              # 440 tests: domain, BDD features, adapters, AI, storage
+npm test              # 470+ tests: domain, BDD features, adapters, AI, storage; npm run test:e2e for the browser suite
 ```
 
 CI runs the same on Linux plus the OpenNext build, which is the authoritative build (OpenNext is not fully supported on Windows).
