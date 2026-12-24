@@ -25,8 +25,8 @@ import { NARROW, ROW, WIDE } from '@/components/portal/layout';
 const MONTHS_SHOWN = 6;
 
 export interface PortfolioDashboardProps {
-  /** Signed-in user's first name for the greeting. */
-  firstName: string;
+  /** Who the greeting addresses: the party's name, since investor and investee logins belong to a business. */
+  greetingName: string;
   subtitle: string;
   /** Transactions in the viewer's scope (already filtered by the app layer). */
   views: TransactionView[];
@@ -55,7 +55,7 @@ export interface PortfolioDashboardProps {
  * Everything is computed from the viewer's own transactions, so an investor
  * only ever sees the deals it finances and an investee only its own.
  */
-export function PortfolioDashboard({ firstName, subtitle, views, snapshots, fxRates, transactionHref, alertsHref, actions, thirdRowNarrow, counterparty, sp = {} }: PortfolioDashboardProps) {
+export function PortfolioDashboard({ greetingName, subtitle, views, snapshots, fxRates, transactionHref, alertsHref, actions, thirdRowNarrow, counterparty, sp = {} }: PortfolioDashboardProps) {
   const transactions = views.map((v) => v.transaction);
   const repayments = views.flatMap((v) => v.repayments);
   const deployed = transactions.reduce((s, t) => s + t.capitalDeployedKobo, 0);
@@ -170,7 +170,7 @@ export function PortfolioDashboard({ firstName, subtitle, views, snapshots, fxRa
     <>
       <Container>
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <Greeting name={firstName} subtitle={subtitle} />
+          <Greeting name={greetingName} subtitle={subtitle} />
           {actions ? <div className="flex items-center gap-3">{actions}</div> : null}
         </div>
       </Container>

@@ -132,3 +132,18 @@ The commit history runs from 03:31 to 14:04 on 24 December 2026, a span of 10.5 
 - Investor and investee transaction pages are read-only views of the same data the Prudent page shows, filtered to published reports; they do not yet have their own charts.
 - The AI draft is not streamed; a slow model response shows a spinner for up to twenty seconds.
 - Single-tenant by design: one Prudent, many investors and investees. Multi-tenancy would add a tenant id to the scope, not a new architecture.
+
+## 14. Work required for production
+
+In the order I would do it.
+
+1. **Password reset and invitation flow.** Users are created by Prudent with a password today; production needs an email invitation, self-service reset and a session list in settings. Email provider behind a port like the others.
+2. **Rate limiting on sign-in and the AI endpoint.** Cloudflare WAF rules or a Durable Object counter per IP and per account.
+3. **Backups and migration discipline.** D1 time-travel covers point-in-time restore for 30 days; add a nightly export to R2 and a migration dry-run step in CI against a copy of production.
+4. **Alerting on the Worker.** Observability is on; wire the structured `*.failed` events and the cron outcome to a notification channel so a silent price-refresh failure is noticed before the staleness alert fires.
+5. **Notifications to users.** Email on publish, on a new alert and on a recommendation; the bell stays as the in-app view.
+6. **Evidence hardening.** Virus scanning on upload, image thumbnails, and signed short-lived download URLs instead of streaming through the Worker.
+7. **Second price source per commodity.** Sesame and lithium remain simulated until a paid feed is chosen; the provider port already supports several adapters and the UI already labels the source.
+8. **Accessibility pass.** Keyboard focus is visible again; a screen-reader review of the custom select, calendar and modal, and a contrast check of the brand palette, remain.
+9. **Load and data-volume checks.** Lists are paginated in the UI but filtered in memory after one query per table; past a few thousand transactions the filters move into SQL with indexes on investor, investee and status.
+10. **Multi-tenancy** if Prudent ever operates more than one monitoring firm: a tenant id on the scope and every table, not a new architecture.

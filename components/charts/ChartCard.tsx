@@ -65,29 +65,42 @@ type Props = {
   compact?: boolean;
 };
 
-const FORMATTERS: Record<AxisFormat, (v: number) => string> = {
-  'naira-millions': (v) => `₦${v.toFixed(0)}m`,
-  'naira-thousands': (v) => (v >= 1000 ? `₦${(v / 1000).toFixed(1)}m` : `₦${v.toFixed(0)}k`),
+/** Axis formatters take the decimals the tick step needs, so neighbouring ticks never collapse to the same label. */
+const FORMATTERS: Record<AxisFormat, (v: number, decimals: number) => string> = {
+  'naira-millions': (v, d) => `₦${v.toFixed(d)}m`,
+  'naira-thousands': (v, d) => (v >= 1000 ? `₦${(v / 1000).toFixed(Math.max(1, d))}m` : `₦${v.toFixed(d)}k`),
   count: (v) => v.toFixed(0),
 };
 
-/** Rounds the axis maximum up so the seven ticks land on readable values (integers for counts). */
-function niceMax(raw: number, format: AxisFormat): number {
-  const steps = Y_TICKS - 1;
-  if (format === 'count') return Math.max(steps, Math.ceil(raw / steps) * steps);
-  const magnitude = 10 ** Math.floor(Math.log10(Math.max(raw, 1)));
-  const unit = magnitude / 2;
-  return Math.max(unit * steps, Math.ceil(raw / unit) * unit);
+const NICE_STEPS = [1, 2, 2.5, 5, 10];
+
+/**
+ * The value between two ticks: 1, 2, 2.5 or 5 times a power of ten, so the six
+ * intervals land on readable values. Counts always step by whole numbers.
+ */
+function niceStep(rawMax: number, format: AxisFormat): number {
+  const rough = Math.max(rawMax, 1) / (Y_TICKS - 1);
+  if (format === 'count') return Math.ceil(rough);
+  const magnitude = 10 ** Math.floor(Math.log10(rough));
+  return (NICE_STEPS.find((s) => s * magnitude >= rough) ?? 10) * magnitude;
+}
+
+/** Decimal places needed to print the step exactly (0.5 → 1, 0.25 → 2), capped at two. */
+function decimalsFor(step: number): number {
+  for (let d = 0; d < 2; d++) if (Math.abs(step * 10 ** d - Math.round(step * 10 ** d)) < 1e-9) return d;
+  return 2;
 }
 
 export function ChartCard({ title, description, stats, series, labels, format, kind = 'line', compact = false }: Props) {
-  const formatValue = FORMATTERS[format];
   const [hidden, setHidden] = useState<Set<string>>(new Set());
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const baseId = useId();
 
   const visible = series.filter((s) => !hidden.has(s.key));
-  const max = niceMax(Math.max(1, ...visible.flatMap((s) => s.values.filter((v): v is number => v !== null))), format);
+  const step = niceStep(Math.max(1, ...visible.flatMap((s) => s.values.filter((v): v is number => v !== null))), format);
+  const max = step * (Y_TICKS - 1);
+  const decimals = decimalsFor(step);
+  const formatValue = (v: number) => FORMATTERS[format](v, decimals);
 
   const toggle = (key: string) =>
     setHidden((prev) => {

@@ -13,12 +13,12 @@ export const metadata: Metadata = { title: 'Overview' };
 export default async function InvesteeHome({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const session = await requireSession('investee');
   const { app, store } = await getServices();
-  const [dashboard, snapshots, fxRates, user] = await Promise.all([app.getInvesteeDashboard(session), store.priceSnapshots.all(), store.fxRates.all(), store.users.get(session.userId)]);
+  const [dashboard, snapshots, fxRates] = await Promise.all([app.getInvesteeDashboard(session), store.priceSnapshots.all(), store.fxRates.all()]);
   const n = dashboard.transactions.length;
 
   return (
     <PortfolioDashboard
-      firstName={(user?.name ?? 'there').split(/\s+/)[0]}
+      greetingName={dashboard.investee.name}
       subtitle={`Here is how ${dashboard.investee.name}'s ${n} monitored transaction${n === 1 ? '' : 's'} stand`}
       views={dashboard.transactions}
       snapshots={snapshots}
