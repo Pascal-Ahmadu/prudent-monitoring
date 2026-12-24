@@ -213,9 +213,9 @@ export default async function PrudentDashboard({ searchParams }: { searchParams:
         </div>
       </Container>
 
-      {/* Row 2: two half-width cards */}
+      {/* Row 2: commodity prices | monitoring activity, 7:5 */}
       <Container>
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 [&>*:first-child]:lg:col-span-7 [&>*:last-child]:lg:col-span-5">
           <ChartCard
             title="Commodity prices"
             description="Latest stored market price per commodity in naira per tonne, converted at the stored USD/NGN rate. Simulated series are indicative only and labelled; prices refresh every six hours."
