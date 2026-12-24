@@ -46,8 +46,25 @@ export interface Table<T extends { id: string }> {
   update(id: string, patch: Partial<Omit<T, 'id'>>): Promise<T>;
 }
 
+/** Password hash kept apart from the User row so the domain type never carries it. */
+export interface Credential {
+  /** = User.id */
+  id: string;
+  passwordHash: string;
+}
+
+/** Server-side session. `id` is the SHA-256 of the bearer token, never the token itself. */
+export interface SessionRow {
+  id: string;
+  userId: string;
+  createdAt: string;
+  expiresAt: string;
+}
+
 export interface Store {
   users: Table<User>;
+  credentials: Table<Credential>;
+  sessions: Table<SessionRow>;
   investors: Table<InvestorProfile>;
   investees: Table<InvesteeProfile>;
   transactions: Table<Transaction>;
