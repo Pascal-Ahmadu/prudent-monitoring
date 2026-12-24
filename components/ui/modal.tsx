@@ -18,8 +18,8 @@ export function FeaturedIcon({ icon: Icon, className = '' }: { icon: ComponentTy
 /**
  * Modal per spec: 400px white panel, 24px padding, 32px between content and
  * actions, 12px radius and shadow-xl, centred over a dimmed backdrop. Content
- * stacks the featured icon, title (text lg semibold) + supporting text (text
- * sm neutral-600) and the body with 20px gaps. Actions sit in a row with 12px
+ * puts the featured icon and the title (text lg semibold) on one line, the
+ * supporting text (text sm neutral-600) under them, then the body (20px gap). Actions sit in a row with 12px
  * gaps, each button growing equally (44px tall).
  *
  * Closes on Escape or a backdrop click. The header and the actions are
@@ -73,18 +73,18 @@ export function Modal({
       >
         {/* Header and actions stay put; only the body scrolls when the content is taller than the viewport. */}
         <div className="flex min-h-0 flex-1 flex-col gap-5">
-          <div className="flex shrink-0 flex-col gap-5">
-            {icon ? <FeaturedIcon icon={icon} /> : null}
-            <div className="flex flex-col gap-2">
+          <div className="flex shrink-0 flex-col gap-2">
+            <div className="flex items-center gap-4">
+              {icon ? <FeaturedIcon icon={icon} /> : null}
               <h2 id={titleId} className="text-lg font-semibold leading-7 text-neutral-900">
                 {title}
               </h2>
-              {description ? (
-                <p id={descId} className="text-sm leading-5 text-neutral-600">
-                  {description}
-                </p>
-              ) : null}
             </div>
+            {description ? (
+              <p id={descId} className="text-sm leading-5 text-neutral-600">
+                {description}
+              </p>
+            ) : null}
           </div>
           {children ? <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-1">{children}</div> : null}
         </div>
