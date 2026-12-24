@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ArrowDownTrayIcon, PlusIcon } from '@heroicons/react/20/solid';
+import { ArrowDownTrayIcon } from '@heroicons/react/20/solid';
 import { BanknotesIcon, DocumentTextIcon, TableCellsIcon } from '@heroicons/react/24/outline';
 import type { TransactionView } from '@/lib/app/contract';
 import { ListTableCard, TextWithSupport, type ListColumn, type ListRow } from '@/components/portal/ListTableCard';
@@ -8,11 +8,13 @@ import { Badge, toneFor } from '@/components/ui/badge';
 import { ButtonLink } from '@/components/ui/button';
 import { Container } from '@/components/ui/container';
 import { EmptyState } from '@/components/ui/empty-state';
+import { FormMessage } from '@/components/ui/form-message';
 import { Tabs } from '@/components/ui/tabs';
 import { getServices } from '@/lib/server/context';
 import { requireSession } from '@/lib/server/session';
 import { COMMODITY_LABEL, formatDate, formatPercent, formatVolume, titleCase } from '@/lib/utils/format';
 import { formatNaira, formatNairaCompact } from '@/lib/utils/money';
+import { AddTransactionModal } from './_components/AddTransactionModal';
 import { listHref, SearchAndFilters, type ListQuery, type ListView } from './_components/SearchAndFilters';
 
 export const metadata: Metadata = { title: 'Transactions' };
@@ -58,8 +60,9 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
     page: Math.max(1, Number.parseInt(first(sp.page) || '1', 10) || 1),
   };
 
-  const { app } = await getServices();
-  const views = await app.listTransactions(session);
+  const { app, store } = await getServices();
+  const [views, investees, investors] = await Promise.all([app.listTransactions(session), store.investees.all(), store.investors.all()]);
+  const createdId = first(sp.created);
 
   // Transaction-level filters apply to every view; the date range applies to each view's own date.
   const q = query.q.toLowerCase();
@@ -97,10 +100,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                 <ArrowDownTrayIcon className="h-5 w-5 text-neutral-700" aria-hidden />
                 Download
               </ButtonLink>
-              <ButtonLink href="/prudent/transactions/new" size="md">
-                <PlusIcon className="h-5 w-5" aria-hidden />
-                Add transaction
-              </ButtonLink>
+              <AddTransactionModal investees={investees.map((i) => ({ value: i.id, label: i.name }))} investors={investors.map((i) => ({ value: i.id, label: i.name }))} />
             </div>
           </div>
           <Tabs
@@ -118,6 +118,9 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
       {/* Section: search and filters + table card, 24px apart */}
       <Container>
         <div className="flex flex-col gap-6">
+          {createdId && views.some((v) => v.transaction.id === createdId) ? (
+            <FormMessage tone="success" message={`Transaction for ${views.find((v) => v.transaction.id === createdId)?.investee.name} added. Monitoring starts now.`} />
+          ) : null}
           <SearchAndFilters query={query} basePath={BASE} searchPlaceholder={built.searchPlaceholder} />
           <ListTableCard
             title={built.title}

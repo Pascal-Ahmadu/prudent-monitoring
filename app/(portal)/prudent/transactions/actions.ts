@@ -71,7 +71,8 @@ export async function createTransactionAction(_prev: ActionState, formData: Form
     return stateFromError(e, values);
   }
   revalidateTransaction(id);
-  redirect(txnPath(id));
+  // The detail page is not built yet; land on the list with the new row highlighted.
+  redirect(`/prudent/transactions?created=${encodeURIComponent(id)}`);
 }
 
 export async function assignInvestorAction(_prev: ActionState, formData: FormData): Promise<ActionState> {

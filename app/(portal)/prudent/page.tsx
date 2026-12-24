@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ArrowUpTrayIcon, PlusIcon } from '@heroicons/react/20/solid';
+import { ArrowUpTrayIcon } from '@heroicons/react/20/solid';
 import { BanknotesIcon, BuildingStorefrontIcon, ScaleIcon, UserGroupIcon } from '@heroicons/react/24/outline';
 import { ActivityGauge } from '@/components/charts/ActivityGauge';
 import { ChartCard } from '@/components/charts/ChartCard';
@@ -18,6 +18,7 @@ import { COMMODITY_LABEL, formatPercent } from '@/lib/utils/format';
 import { formatNairaCompact } from '@/lib/utils/money';
 import { buildHref, FiltersBar, type TransactionFilters } from './_components/FiltersBar';
 import { TransactionsTable } from './_components/TransactionsTable';
+import { AddTransactionModal } from './transactions/_components/AddTransactionModal';
 
 export const metadata: Metadata = { title: 'Dashboard' };
 
@@ -144,10 +145,7 @@ export default async function PrudentDashboard({ searchParams }: { searchParams:
               <ArrowUpTrayIcon className="h-5 w-5 text-neutral-700" aria-hidden />
               Export
             </ButtonLink>
-            <ButtonLink href="/prudent/transactions/new" size="md">
-              <PlusIcon className="h-5 w-5" aria-hidden />
-              Add transaction
-            </ButtonLink>
+            <AddTransactionModal investees={investees.map((i) => ({ value: i.id, label: i.name }))} investors={investors.map((i) => ({ value: i.id, label: i.name }))} />
           </div>
         </div>
       </Container>
