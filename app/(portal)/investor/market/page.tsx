@@ -6,18 +6,16 @@ import { Badge } from '@/components/ui/badge';
 import { Breadcrumbs } from '@/components/ui/breadcrumbs';
 import { Container } from '@/components/ui/container';
 import { COMMODITIES, latestPrices, monthlyPriceSeries, monthsEndingAt } from '@/lib/domain/market-series';
-import { MONTH_LABELS } from '@/lib/domain/timeline';
+import { monthLabel } from '@/lib/domain/timeline';
 import { getServices } from '@/lib/server/context';
 import { requireSession } from '@/lib/server/session';
 import { COMMODITY_LABEL, formatDateTime, formatPercent } from '@/lib/utils/format';
-import { formatNaira, formatNairaCompact } from '@/lib/utils/money';
+import { formatNaira, formatNairaCompact, koboToMillions, koboToThousands } from '@/lib/utils/money';
+import { NARROW, ROW, WIDE } from '@/components/portal/layout';
 
 export const metadata: Metadata = { title: 'Market' };
 
 const MONTHS_SHOWN = 6;
-const monthLabel = (ym: string) => MONTH_LABELS[Number(ym.slice(5, 7)) - 1];
-const toThousands = (kobo: number) => kobo / 100 / 1000;
-const toMillions = (kobo: number) => kobo / 100 / 1_000_000;
 
 /**
  * Investor market page, all charts in the dashboard's 282/910 rows:
@@ -52,11 +50,11 @@ export default async function InvestorMarket() {
     return {
       label: `${v.investee.name} · ${COMMODITY_LABEL[v.transaction.commodity] ?? v.transaction.commodity}`,
       short: v.investee.name,
-      marketK: market === null ? null : toThousands(market),
-      projectedK: toThousands(projected),
+      marketK: market === null ? null : koboToThousands(market),
+      projectedK: koboToThousands(projected),
       exposure: v.metrics.priceExposure,
-      stockAtMarketM: v.metrics.marketValueOfStockKobo === null ? null : toMillions(v.metrics.marketValueOfStockKobo),
-      stockAtPlanM: vol === null ? null : toMillions(vol * projected),
+      stockAtMarketM: v.metrics.marketValueOfStockKobo === null ? null : koboToMillions(v.metrics.marketValueOfStockKobo),
+      stockAtPlanM: vol === null ? null : koboToMillions(vol * projected),
       simulated: v.marketPrice?.isSimulated ?? false,
       stale: v.marketPrice?.isStale ?? false,
     };
@@ -67,9 +65,6 @@ export default async function InvestorMarket() {
   const stockAtPlan = perTxn.reduce((s, t) => s + (t.stockAtPlanM ?? 0), 0);
   const myCommodities = COMMODITIES.filter((c) => views.some((v) => v.transaction.commodity === c));
 
-  const rowClass = 'flex flex-col gap-6 lg:flex-row lg:items-stretch';
-  const narrowClass = 'lg:w-[282px] lg:shrink-0';
-  const wideClass = 'flex min-w-0 flex-1';
 
   return (
     <>
@@ -85,8 +80,8 @@ export default async function InvestorMarket() {
 
       {/* Row 1: exchange rate | commodity prices */}
       <Container>
-        <div className={rowClass}>
-          <CardShell title="Exchange rate" description="USD/NGN used to convert every quote." className={narrowClass}>
+        <div className={ROW}>
+          <CardShell title="Exchange rate" description="USD/NGN used to convert every quote." className={NARROW}>
             <div className="flex flex-1 flex-col justify-center gap-3 px-5 py-4">
               <p className="text-[30px] font-semibold leading-[38px] text-neutral-900">{fxLatest ? `₦${fxLatest.rate.toLocaleString('en-US', { maximumFractionDigits: 0 })}` : 'Not available'}</p>
               <p className="text-sm text-neutral-600">per US dollar</p>
@@ -104,7 +99,7 @@ export default async function InvestorMarket() {
               </dl>
             </div>
           </CardShell>
-          <div className={wideClass}>
+          <div className={WIDE}>
             <ChartCard
               title="Commodity prices"
               description="Latest stored market price per commodity in naira per tonne, month by month. Simulated series are indicative only and labelled."
@@ -125,8 +120,8 @@ export default async function InvestorMarket() {
 
       {/* Row 2: exposure summary | market vs projected price */}
       <Container>
-        <div className={rowClass}>
-          <CardShell title="Price exposure" description="Where today's market price sits against each deal's projected selling price." className={narrowClass}>
+        <div className={ROW}>
+          <CardShell title="Price exposure" description="Where today's market price sits against each deal's projected selling price." className={NARROW}>
             <div className="flex flex-1 flex-col justify-center gap-4 px-5 py-4">
               <div>
                 <p className="text-[30px] font-semibold leading-[38px] text-neutral-900">{below.length}</p>
@@ -156,7 +151,7 @@ export default async function InvestorMarket() {
               </div>
             </div>
           </CardShell>
-          <div className={wideClass}>
+          <div className={WIDE}>
             <ChartCard
               kind="bar"
               title="Market vs projected selling price"
@@ -178,8 +173,8 @@ export default async function InvestorMarket() {
 
       {/* Row 3: FX trend | stock value */}
       <Container>
-        <div className={rowClass}>
-          <div className={`flex ${narrowClass}`}>
+        <div className={ROW}>
+          <div className={`flex ${NARROW}`}>
             <ChartCard
               kind="column"
               compact
@@ -191,7 +186,7 @@ export default async function InvestorMarket() {
               series={[{ key: 'fx', label: 'Naira per USD', color: CHART_COLORS[1], values: fxMonthly }]}
             />
           </div>
-          <div className={wideClass}>
+          <div className={WIDE}>
             <ChartCard
               kind="bar"
               title="Verified stock: at market vs at plan"

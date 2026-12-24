@@ -20,6 +20,7 @@ import { AddTransactionModal } from './_components/AddTransactionModal';
 import { SearchAndFilters, type Chip } from './_components/SearchAndFilters';
 import { inRange, listHref, matchesTransaction, parseListQuery, type ListQuery, type ListView, type Search } from './_lib/query';
 import type { FilterGroup } from '@/components/portal/FilterPanel';
+import { first } from '@/lib/utils/search-params';
 
 export const metadata: Metadata = { title: 'Transactions' };
 
@@ -47,7 +48,6 @@ const TABS: Record<ListView, { key: string; label: string }[]> = {
 };
 const VIEW_TITLE: Record<ListView, string> = { transactions: 'Transactions', reports: 'Monitoring reports', repayments: 'Repayments' };
 
-const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
 const txnPath = (id: string) => `/prudent/transactions/${id}`;
 
 /**

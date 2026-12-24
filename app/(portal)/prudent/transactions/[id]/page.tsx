@@ -21,21 +21,19 @@ import { Container } from '@/components/ui/container';
 import { EmptyState } from '@/components/ui/empty-state';
 import { KpiCard } from '@/components/ui/kpi-card';
 import { monthsEndingAt } from '@/lib/domain/market-series';
-import { capitalTimelineForMonths, MONTH_LABELS, monthOverMonth } from '@/lib/domain/timeline';
+import { capitalTimelineForMonths, monthLabel, monthOverMonth } from '@/lib/domain/timeline';
 import { getServices } from '@/lib/server/context';
 import { requireSession } from '@/lib/server/session';
-import { COMMODITY_LABEL, formatDate, formatDateTime, formatPercent, formatVolume, titleCase } from '@/lib/utils/format';
-import { formatNairaCompact } from '@/lib/utils/money';
+import { COMMODITY_LABEL, formatBytes, formatDate, formatDateTime, formatPercent, formatVolume, titleCase } from '@/lib/utils/format';
+import { formatNairaCompact, koboToMillions } from '@/lib/utils/money';
 import { MilestoneActions } from './_components/MilestoneActions';
 import { ReportRowActions } from './_components/ReportRowActions';
 import { TransactionActions } from './_components/TransactionActions';
+import { NARROW, ROW, WIDE } from '@/components/portal/layout';
 
 export const metadata: Metadata = { title: 'Transaction' };
 
 const MONTHS_SHOWN = 6;
-const toMillions = (kobo: number) => kobo / 100 / 1_000_000;
-const monthLabel = (ym: string) => MONTH_LABELS[Number(ym.slice(5, 7)) - 1];
-const formatBytes = (n: number) => (n >= 1_048_576 ? `${(n / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 /**
  * Prudent's working view of one transaction, in the dashboard's rows:
@@ -71,9 +69,6 @@ export default async function TransactionPage({ params, searchParams }: { params
   const short = dev !== null && dev > t.deviationThreshold;
   const exposure = m.priceExposure;
 
-  const rowClass = 'flex flex-col gap-6 lg:flex-row lg:items-stretch';
-  const narrowClass = 'lg:w-[282px] lg:shrink-0';
-  const wideClass = 'flex min-w-0 flex-1';
 
   // Reports table
   const columns: ListColumn[] = [
@@ -189,13 +184,13 @@ export default async function TransactionPage({ params, searchParams }: { params
       </Container>
 
       <Container>
-        <div className={rowClass}>
-          <CardShell title="Milestones" description="The agreed timeline. Overdue steps raise an alert on the scheduled check." className={narrowClass}>
+        <div className={ROW}>
+          <CardShell title="Milestones" description="The agreed timeline. Overdue steps raise an alert on the scheduled check." className={NARROW}>
             <div className="min-h-0 flex-1 overflow-y-auto">
               <MilestoneList milestones={view.milestones} today={today} renderActions={(ms) => (ms.status === 'done' ? null : <MilestoneActions milestoneId={ms.id} transactionId={t.id} title={ms.title} />)} />
             </div>
           </CardShell>
-          <div className={wideClass}>
+          <div className={WIDE}>
             <ChartCard
               title="Capital flows"
               description="Capital deployed, principal repaid and outstanding exposure on this transaction, month by month."
@@ -207,9 +202,9 @@ export default async function TransactionPage({ params, searchParams }: { params
                 { key: 'outstanding', label: 'Outstanding', value: formatNairaCompact(m.outstandingPrincipalKobo), change: monthOverMonth(timeline, 'outstandingKobo'), changeLabel: 'vs last month' },
               ]}
               series={[
-                { key: 'deployed', label: 'Deployed', color: CHART_COLORS[0], values: timeline.map((p) => toMillions(p.deployedKobo)) },
-                { key: 'repaid', label: 'Repaid', color: CHART_COLORS[1], values: timeline.map((p) => toMillions(p.repaidKobo)) },
-                { key: 'outstanding', label: 'Outstanding', color: CHART_COLORS[2], values: timeline.map((p) => toMillions(p.outstandingKobo)) },
+                { key: 'deployed', label: 'Deployed', color: CHART_COLORS[0], values: timeline.map((p) => koboToMillions(p.deployedKobo)) },
+                { key: 'repaid', label: 'Repaid', color: CHART_COLORS[1], values: timeline.map((p) => koboToMillions(p.repaidKobo)) },
+                { key: 'outstanding', label: 'Outstanding', color: CHART_COLORS[2], values: timeline.map((p) => koboToMillions(p.outstandingKobo)) },
               ]}
             />
           </div>
@@ -217,11 +212,11 @@ export default async function TransactionPage({ params, searchParams }: { params
       </Container>
 
       <Container>
-        <div className={rowClass} id="repayments">
+        <div className={ROW} id="repayments">
           <CardShell
             title="Open alerts"
             description="Unresolved risks on this transaction."
-            className={narrowClass}
+            className={NARROW}
             action={
               openAlerts.length > 0 ? (
                 <ButtonLink href={`/prudent/alerts?q=${encodeURIComponent(view.investee.name)}`} variant="link">
@@ -234,7 +229,7 @@ export default async function TransactionPage({ params, searchParams }: { params
               <AlertList alerts={openAlerts} recommendations={view.recommendations} emptyTitle="No open alerts" />
             </div>
           </CardShell>
-          <div className={wideClass}>
+          <div className={WIDE}>
             <CardShell title="Repayments" description="Principal received, with the balance after each one." className="flex-1">
               <RepaymentList repayments={view.repayments} capitalDeployedKobo={t.capitalDeployedKobo} />
             </CardShell>
@@ -260,11 +255,11 @@ export default async function TransactionPage({ params, searchParams }: { params
       </Container>
 
       <Container>
-        <div className={rowClass} id="market">
-          <div className={narrowClass}>
+        <div className={ROW} id="market">
+          <div className={NARROW}>
             <MarketPricePanel commodity={t.commodity} price={view.marketPrice} unit={t.volumeUnit} />
           </div>
-          <div className={wideClass}>
+          <div className={WIDE}>
             <CardShell title="Recommendations" description="What Prudent has told the investor to do, newest first. Recorded from the Alerts page." className="flex-1">
               <RecommendationList recommendations={view.recommendations} alerts={view.alerts} />
             </CardShell>

@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { ArrowDownTrayIcon, MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/20/solid';
+import { ArrowDownTrayIcon } from '@heroicons/react/20/solid';
 import { ClipboardDocumentListIcon } from '@heroicons/react/24/outline';
 import type { AuditEntry } from '@/lib/domain/types';
 import { FilterPanel, type FilterGroup } from '@/components/portal/FilterPanel';
@@ -18,6 +17,8 @@ import { getServices } from '@/lib/server/context';
 import { requireSession } from '@/lib/server/session';
 import { formatDateTime, titleCase } from '@/lib/utils/format';
 import { formatNaira } from '@/lib/utils/money';
+import { first, many, isoDate, type Search } from '@/lib/utils/search-params';
+import { FilterChips, SearchBox } from '@/components/portal/SearchBox';
 
 export const metadata: Metadata = { title: 'Audit log' };
 
@@ -69,10 +70,6 @@ const ACTION_TONE: Record<string, Tone> = {
   'repayment.recorded': 'success',
 };
 
-type Search = Record<string, string | string[] | undefined>;
-const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
-const many = (v: string | string[] | undefined) => (Array.isArray(v) ? v : v ? [v] : []).flatMap((x) => x.split(',')).map((x) => x.trim()).filter(Boolean);
-const isoDate = (v: string) => (/^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
 
 interface AuditQuery {
   tab: Area;
@@ -269,44 +266,13 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-              <form method="get" action={BASE} role="search" className="w-full sm:w-[400px]">
-                {query.tab ? <input type="hidden" name="tab" value={query.tab} /> : null}
-                {query.from ? <input type="hidden" name="from" value={query.from} /> : null}
-                {query.to ? <input type="hidden" name="to" value={query.to} /> : null}
-                {query.actor.map((x) => (
-                  <input key={`a-${x}`} type="hidden" name="actor" value={x} />
-                ))}
-                {query.investee.map((x) => (
-                  <input key={`i-${x}`} type="hidden" name="investee" value={x} />
-                ))}
-                <label className="relative block">
-                  <span className="sr-only">Search the audit log</span>
-                  <MagnifyingGlassIcon className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-neutral-500" aria-hidden />
-                  <input
-                    type="search"
-                    name="q"
-                    defaultValue={query.q}
-                    placeholder="Search by action, detail, actor or investee"
-                    className="h-11 w-full rounded-lg border border-neutral-300 bg-white py-2.5 pl-11 pr-3.5 text-base text-neutral-900 shadow-xs placeholder:text-neutral-500 focus:border-brand-300 focus:outline-none focus:ring-4 focus:ring-brand-100"
-                  />
-                </label>
-              </form>
+              <SearchBox action={BASE} value={query.q} placeholder="Search by action, detail, actor or investee" hidden={{ tab: query.tab, from: query.from, to: query.to, actor: query.actor, investee: query.investee }} />
               <div className="flex items-center gap-3">
                 <DateRangeButton action={BASE} from={query.from} to={query.to} hidden={carried} className="w-full sm:w-[240px]" />
                 <FilterPanel basePath={BASE} hidden={filterHidden} groups={groups} clearHref={clearHref} />
               </div>
             </div>
-            {chips.length > 0 ? (
-              <div className="flex flex-wrap items-center gap-3">
-                {chips.map((chip) => (
-                  <Link key={chip.label} href={chip.href} className="inline-flex h-6 items-center gap-1 rounded-2xl bg-brand-50 py-0.5 pl-2.5 pr-2 text-sm font-medium text-brand-700 hover:bg-brand-100">
-                    {chip.label}
-                    <XMarkIcon className="h-3 w-3 text-brand-500" aria-hidden />
-                    <span className="sr-only">(remove filter)</span>
-                  </Link>
-                ))}
-              </div>
-            ) : null}
+            <FilterChips chips={chips} clearHref={clearHref} />
           </div>
 
           <ListTableCard

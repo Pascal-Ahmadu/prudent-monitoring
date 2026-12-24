@@ -4,6 +4,8 @@
  * and the column headers (SortHeader) drive `sort` / `dir` in the URL.
  */
 
+import { first, type Search } from '@/lib/utils/search-params';
+
 export type SortValue = string | number | null | undefined;
 
 export interface Sortable {
@@ -14,9 +16,6 @@ export interface SortState {
   key: string | null;
   dir: 'asc' | 'desc';
 }
-
-type Search = Record<string, string | string[] | undefined>;
-const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
 
 export function readSort(sp: Search): SortState {
   const key = first(sp.sort) || null;

@@ -12,6 +12,7 @@ import { SelectField, type SelectOption } from '@/components/ui/select';
 import type { ActionState } from '@/lib/server/actions';
 import { COMMODITY_LABEL } from '@/lib/utils/format';
 import { createTransactionAction } from '../actions';
+import { humanizeFieldError } from '@/lib/utils/form-errors';
 
 /** Form field name → schema field name, so server-side issues land on the right input. */
 const ERROR_KEY: Record<string, string> = {
@@ -21,16 +22,6 @@ const ERROR_KEY: Record<string, string> = {
   deviationThresholdPct: 'deviationThreshold',
 };
 
-/** Schema messages are precise but terse; say them the way a form should. */
-function humanize(message: string | undefined): string | undefined {
-  if (!message) return undefined;
-  if (/expected string to have >=1/i.test(message)) return 'Required.';
-  if (/Invalid option/i.test(message)) return 'Choose one of the options.';
-  if (/YYYY-MM-DD|Not a real date/i.test(message)) return 'Enter a date.';
-  if (/received NaN|expected number/i.test(message)) return 'Enter a number.';
-  if (/must not be before/i.test(message)) return 'End date must not be before the start date.';
-  return message;
-}
 
 const COMMODITY_OPTIONS: SelectOption[] = Object.entries(COMMODITY_LABEL).map(([value, label]) => ({ value, label }));
 
@@ -44,7 +35,7 @@ export function AddTransactionModal({ investees, investors, size = 'md' }: { inv
   const [open, setOpen] = useState(false);
   const [state, formAction, pending] = useActionState<ActionState, FormData>(createTransactionAction, {});
   const errors = pending ? undefined : state.fieldErrors;
-  const errorFor = (name: string) => humanize(errors?.[name] ?? errors?.[ERROR_KEY[name] ?? '']);
+  const errorFor = (name: string) => humanizeFieldError(errors?.[name] ?? errors?.[ERROR_KEY[name] ?? '']);
   // Root-level issues that merely repeat a field already marked are noise.
   const issues = pending ? undefined : state.issues?.filter((i) => !errors?.[i.split(': ')[0]]);
   const value = (name: string, fallback = '') => state.values?.[name] ?? fallback;

@@ -1,6 +1,3 @@
-import Link from 'next/link';
-import type { ReactNode } from 'react';
-import { MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/20/solid';
 import { BellAlertIcon } from '@heroicons/react/24/outline';
 import type { TransactionView } from '@/lib/app/contract';
 import type { Alert, AlertSeverity, AlertStatus } from '@/lib/domain/types';
@@ -14,6 +11,8 @@ import { Container } from '@/components/ui/container';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Tabs } from '@/components/ui/tabs';
 import { formatDate, formatDateTime, RULE_LABEL, titleCase } from '@/lib/utils/format';
+import { first, many, type Search } from '@/lib/utils/search-params';
+import { FilterChips, SearchBox } from '@/components/portal/SearchBox';
 
 const PAGE_SIZE = 10;
 const STATUS_TABS: { key: '' | AlertStatus; label: string }[] = [
@@ -24,9 +23,6 @@ const STATUS_TABS: { key: '' | AlertStatus; label: string }[] = [
 ];
 const severityRank: Record<AlertSeverity, number> = { high: 0, medium: 1, low: 2 };
 
-type Search = Record<string, string | string[] | undefined>;
-const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
-const many = (v: string | string[] | undefined) => (Array.isArray(v) ? v : v ? [v] : []).flatMap((x) => x.split(',')).map((x) => x.trim()).filter(Boolean);
 
 /**
  * Read-only alerts list for investors and investees, in the list-page
@@ -170,18 +166,7 @@ export async function AlertsListPage({
     ...rule.map((x) => ({ label: RULE_LABEL[x] ?? x, href: href({ rule: rule.filter((y) => y !== x) }) })),
     ...(q ? [{ label: `\u201c${q}\u201d`, href: href({ q: '' }) }] : []),
   ];
-  const chip: ReactNode =
-    chipList.length > 0 ? (
-      <div className="flex flex-wrap items-center gap-3">
-        {chipList.map((c) => (
-          <Link key={c.label} href={c.href} className="inline-flex h-6 items-center gap-1 rounded-2xl bg-brand-50 py-0.5 pl-2.5 pr-2 text-sm font-medium text-brand-700 hover:bg-brand-100">
-            {c.label}
-            <XMarkIcon className="h-3 w-3 text-brand-500" aria-hidden />
-            <span className="sr-only">(remove filter)</span>
-          </Link>
-        ))}
-      </div>
-    ) : null;
+  const chip = <FilterChips chips={chipList} clearHref={clearHref} />;
 
   return (
     <>
@@ -200,26 +185,7 @@ export async function AlertsListPage({
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-            <form method="get" action={basePath} role="search" className="w-full sm:w-[400px]">
-              {tab ? <input type="hidden" name="tab" value={tab} /> : null}
-              {severity.map((x) => (
-                <input key={`s-${x}`} type="hidden" name="severity" value={x} />
-              ))}
-              {rule.map((x) => (
-                <input key={`r-${x}`} type="hidden" name="rule" value={x} />
-              ))}
-              <label className="relative block">
-                <span className="sr-only">Search alerts</span>
-                <MagnifyingGlassIcon className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-neutral-500" aria-hidden />
-                <input
-                  type="search"
-                  name="q"
-                  defaultValue={q}
-                  placeholder="Search by rule, message or transaction"
-                  className="h-11 w-full rounded-lg border border-neutral-300 bg-white py-2.5 pl-11 pr-3.5 text-base text-neutral-900 shadow-xs placeholder:text-neutral-500 focus:border-brand-300 focus:outline-none focus:ring-4 focus:ring-brand-100"
-                />
-              </label>
-            </form>
+            <SearchBox action={basePath} value={q} placeholder="Search by rule, message or transaction" hidden={{ tab, severity, rule }} />
             <FilterPanel basePath={basePath} hidden={{ ...(tab ? { tab } : {}), ...(q ? { q } : {}) }} groups={groups} clearHref={clearHref} />
             </div>
             {chip}

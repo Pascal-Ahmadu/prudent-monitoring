@@ -17,14 +17,12 @@ import { Container } from '@/components/ui/container';
 import { EmptyState } from '@/components/ui/empty-state';
 import { KpiCard } from '@/components/ui/kpi-card';
 import { COMMODITIES, latestPrices, monthlyPriceSeries, monthsEndingAt } from '@/lib/domain/market-series';
-import { capitalTimelineForMonths, MONTH_LABELS, monthOverMonth, ratio } from '@/lib/domain/timeline';
+import { capitalTimelineForMonths, monthLabel, monthOverMonth, ratio } from '@/lib/domain/timeline';
 import { COMMODITY_LABEL, formatDate, formatPercent, formatVolume, titleCase } from '@/lib/utils/format';
-import { formatNairaCompact } from '@/lib/utils/money';
+import { formatNairaCompact, koboToMillions, millionsLabel } from '@/lib/utils/money';
+import { NARROW, ROW, WIDE } from '@/components/portal/layout';
 
 const MONTHS_SHOWN = 6;
-const toMillions = (kobo: number) => kobo / 100 / 1_000_000;
-const monthLabel = (ym: string) => MONTH_LABELS[Number(ym.slice(5, 7)) - 1];
-const millions = (v: number) => `₦${v.toFixed(0)}m`;
 
 export interface PortfolioDashboardProps {
   /** Signed-in user's first name for the greeting. */
@@ -83,16 +81,13 @@ export function PortfolioDashboard({ firstName, subtitle, views, snapshots, fxRa
 
   const perTxn = views.map((v) => ({
     label: counterparty === 'investee' ? v.investee.name : v.investor.name,
-    deployed: toMillions(v.transaction.capitalDeployedKobo),
-    repaid: toMillions(v.metrics.totalRepaidKobo),
-    outstanding: toMillions(v.metrics.outstandingPrincipalKobo),
-    stockAtMarket: v.metrics.marketValueOfStockKobo === null ? null : toMillions(v.metrics.marketValueOfStockKobo),
+    deployed: koboToMillions(v.transaction.capitalDeployedKobo),
+    repaid: koboToMillions(v.metrics.totalRepaidKobo),
+    outstanding: koboToMillions(v.metrics.outstandingPrincipalKobo),
+    stockAtMarket: v.metrics.marketValueOfStockKobo === null ? null : koboToMillions(v.metrics.marketValueOfStockKobo),
   }));
   const totalOf = (key: 'deployed' | 'repaid' | 'outstanding' | 'stockAtMarket') => perTxn.reduce((s, t) => s + (t[key] ?? 0), 0);
 
-  const rowClass = 'flex flex-col gap-6 lg:flex-row lg:items-stretch';
-  const narrowClass = 'lg:w-[282px] lg:shrink-0';
-  const wideClass = 'flex min-w-0 flex-1';
   const href = (id: string) => transactionHref?.(id) ?? alertsHref;
 
   const columns: ListColumn[] = [
@@ -198,8 +193,8 @@ export function PortfolioDashboard({ firstName, subtitle, views, snapshots, fxRa
       </Container>
 
       <Container>
-        <div className={rowClass}>
-          <CardShell title="Portfolio health" description="Repaid, verified and delivered, as shares of what was planned." className={narrowClass}>
+        <div className={ROW}>
+          <CardShell title="Portfolio health" description="Repaid, verified and delivered, as shares of what was planned." className={NARROW}>
             <div className="flex flex-1 flex-col justify-center px-5 py-4">
               <ActivityGauge
                 rings={[
@@ -212,7 +207,7 @@ export function PortfolioDashboard({ firstName, subtitle, views, snapshots, fxRa
               />
             </div>
           </CardShell>
-          <div className={wideClass}>
+          <div className={WIDE}>
             <ChartCard
               title="Capital flows"
               description="Cumulative capital deployed, principal repaid and outstanding exposure across your transactions, month by month."
@@ -224,9 +219,9 @@ export function PortfolioDashboard({ firstName, subtitle, views, snapshots, fxRa
                 { key: 'outstanding', label: 'Outstanding', value: formatNairaCompact(deployed - repaid), change: monthOverMonth(sixMonths, 'outstandingKobo'), changeLabel: 'vs last month' },
               ]}
               series={[
-                { key: 'deployed', label: 'Deployed', color: CHART_COLORS[0], values: sixMonths.map((p) => toMillions(p.deployedKobo)) },
-                { key: 'repaid', label: 'Repaid', color: CHART_COLORS[1], values: sixMonths.map((p) => toMillions(p.repaidKobo)) },
-                { key: 'outstanding', label: 'Outstanding', color: CHART_COLORS[2], values: sixMonths.map((p) => toMillions(p.outstandingKobo)) },
+                { key: 'deployed', label: 'Deployed', color: CHART_COLORS[0], values: sixMonths.map((p) => koboToMillions(p.deployedKobo)) },
+                { key: 'repaid', label: 'Repaid', color: CHART_COLORS[1], values: sixMonths.map((p) => koboToMillions(p.repaidKobo)) },
+                { key: 'outstanding', label: 'Outstanding', color: CHART_COLORS[2], values: sixMonths.map((p) => koboToMillions(p.outstandingKobo)) },
               ]}
             />
           </div>
@@ -234,8 +229,8 @@ export function PortfolioDashboard({ firstName, subtitle, views, snapshots, fxRa
       </Container>
 
       <Container>
-        <div className={rowClass}>
-          <CardShell title="Open alerts" description="Unresolved risks raised by Prudent's rules engine, newest first." className={narrowClass}>
+        <div className={ROW}>
+          <CardShell title="Open alerts" description="Unresolved risks raised by Prudent's rules engine, newest first." className={NARROW}>
             <div className="min-h-0 flex-1 overflow-y-auto">
               <AlertList
                 alerts={openAlerts}
@@ -248,7 +243,7 @@ export function PortfolioDashboard({ firstName, subtitle, views, snapshots, fxRa
               />
             </div>
           </CardShell>
-          <div className={wideClass}>
+          <div className={WIDE}>
             <ChartCard
               title="Commodity prices"
               description="Latest stored market price for the commodities in your transactions, in naira per tonne at the stored USD/NGN rate. Simulated series are labelled; prices refresh every six hours."
@@ -275,9 +270,9 @@ export function PortfolioDashboard({ firstName, subtitle, views, snapshots, fxRa
       </Container>
 
       <Container>
-        <div className={rowClass}>
+        <div className={ROW}>
           {thirdRowNarrow ?? (
-            <CardShell title="Latest reports" description="Published monitoring reports, newest first." className={narrowClass}>
+            <CardShell title="Latest reports" description="Published monitoring reports, newest first." className={NARROW}>
               {publishedReports.length === 0 ? (
                 <EmptyState icon={DocumentTextIcon} title="No published reports" description="Reports appear here once Prudent publishes them." />
               ) : (
@@ -300,7 +295,7 @@ export function PortfolioDashboard({ firstName, subtitle, views, snapshots, fxRa
               )}
             </CardShell>
           )}
-          <div className={wideClass}>
+          <div className={WIDE}>
             <ChartCard
               kind="bar"
               title="Capital by transaction"
@@ -308,10 +303,10 @@ export function PortfolioDashboard({ firstName, subtitle, views, snapshots, fxRa
               labels={perTxn.map((t) => t.label)}
               format="naira-millions"
               stats={[
-                { key: 'deployed', label: 'Deployed', value: millions(totalOf('deployed')), change: monthOverMonth(sixMonths, 'deployedKobo'), changeLabel: 'vs last month' },
-                { key: 'repaid', label: 'Repaid', value: millions(totalOf('repaid')), change: monthOverMonth(sixMonths, 'repaidKobo'), changeLabel: 'vs last month' },
-                { key: 'outstanding', label: 'Outstanding', value: millions(totalOf('outstanding')), change: monthOverMonth(sixMonths, 'outstandingKobo'), changeLabel: 'vs last month' },
-                { key: 'stockAtMarket', label: 'Stock at market', value: millions(totalOf('stockAtMarket')), change: null },
+                { key: 'deployed', label: 'Deployed', value: millionsLabel(totalOf('deployed')), change: monthOverMonth(sixMonths, 'deployedKobo'), changeLabel: 'vs last month' },
+                { key: 'repaid', label: 'Repaid', value: millionsLabel(totalOf('repaid')), change: monthOverMonth(sixMonths, 'repaidKobo'), changeLabel: 'vs last month' },
+                { key: 'outstanding', label: 'Outstanding', value: millionsLabel(totalOf('outstanding')), change: monthOverMonth(sixMonths, 'outstandingKobo'), changeLabel: 'vs last month' },
+                { key: 'stockAtMarket', label: 'Stock at market', value: millionsLabel(totalOf('stockAtMarket')), change: null },
               ]}
               series={[
                 { key: 'deployed', label: 'Deployed', color: CHART_COLORS[0], values: perTxn.map((t) => t.deployed) },

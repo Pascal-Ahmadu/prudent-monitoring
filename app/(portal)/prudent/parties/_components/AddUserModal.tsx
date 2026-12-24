@@ -9,8 +9,8 @@ import { InputField } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
 import type { ActionState } from '@/lib/server/actions';
 import { createUserAction } from '@/app/(portal)/prudent/actions';
+import { humanizeFieldError } from '@/lib/utils/form-errors';
 
-const humanize = (m?: string) => (m && /Too small|>=1 characters/.test(m) ? 'Required.' : m);
 
 /** Readable temporary password: three words and a number, generated in the browser so Prudent sees it once. */
 function temporaryPassword(): string {
@@ -101,8 +101,8 @@ export function AddUserModal({
           <form id={formId} action={formAction} noValidate className="flex flex-col gap-3">
             <input type="hidden" name="role" value={role} />
             <input type="hidden" name="partyId" value={partyId ?? ''} />
-            <InputField id={`${formId}-name`} name="name" label="Full name" autoComplete="off" placeholder="e.g. Amina Bello" defaultValue={values?.name ?? ''} error={humanize(errors?.name)} required />
-            <InputField id={`${formId}-email`} name="email" type="email" label="Email" icon={EnvelopeIcon} autoComplete="off" placeholder="name@company.com" defaultValue={values?.email ?? ''} error={humanize(errors?.email)} required />
+            <InputField id={`${formId}-name`} name="name" label="Full name" autoComplete="off" placeholder="e.g. Amina Bello" defaultValue={values?.name ?? ''} error={humanizeFieldError(errors?.name)} required />
+            <InputField id={`${formId}-email`} name="email" type="email" label="Email" icon={EnvelopeIcon} autoComplete="off" placeholder="name@company.com" defaultValue={values?.email ?? ''} error={humanizeFieldError(errors?.email)} required />
             <div className="flex flex-col gap-1.5">
               <InputField id={`${formId}-password`} name="password" label="Temporary password" icon={KeyIcon} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} error={errors?.password} hint="At least 8 characters. Shown once; ask them to change it after signing in." required />
               <button type="button" onClick={() => setPassword(temporaryPassword())} className="inline-flex items-center gap-1 self-start text-sm font-semibold text-brand-700 hover:text-brand-800">

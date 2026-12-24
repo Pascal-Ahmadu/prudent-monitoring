@@ -62,3 +62,6 @@ export const RULE_LABEL: Record<string, string> = {
 };
 
 export const titleCase = (s: string) => s.replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());
+
+/** Bytes → "1.2 MB" or "640 KB". */
+export const formatBytes = (n: number): string => (n >= 1_048_576 ? `${(n / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);

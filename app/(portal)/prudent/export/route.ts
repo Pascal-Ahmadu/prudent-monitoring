@@ -2,7 +2,8 @@ import { getServices } from '@/lib/server/context';
 import { getSession } from '@/lib/server/session';
 import { COMMODITY_LABEL } from '@/lib/utils/format';
 import { koboToNaira } from '@/lib/utils/money';
-import { inRange, matchesTransaction, parseListQuery, type Search } from '../transactions/_lib/query';
+import { searchFromUrl } from '@/lib/utils/search-params';
+import { inRange, matchesTransaction, parseListQuery } from '../transactions/_lib/query';
 
 const csvCell = (v: unknown) => {
   const s = v === null || v === undefined ? '' : String(v);
@@ -19,13 +20,7 @@ export async function GET(request: Request): Promise<Response> {
   const session = await getSession();
   if (!session || session.role !== 'prudent') return new Response('Unauthorized', { status: 401 });
 
-  const url = new URL(request.url);
-  const sp: Search = {};
-  for (const key of new Set(url.searchParams.keys())) {
-    const all = url.searchParams.getAll(key);
-    sp[key] = all.length > 1 ? all : all[0];
-  }
-  const query = parseListQuery(sp);
+  const query = parseListQuery(searchFromUrl(new URL(request.url)));
 
   const { app } = await getServices();
   const views = (await app.listTransactions(session)).filter((v) => matchesTransaction(query, v));

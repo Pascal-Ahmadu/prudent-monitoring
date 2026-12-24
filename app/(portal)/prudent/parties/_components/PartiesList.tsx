@@ -1,5 +1,4 @@
-import Link from 'next/link';
-import { ArrowDownTrayIcon, MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/20/solid';
+import { ArrowDownTrayIcon } from '@heroicons/react/20/solid';
 import { BuildingStorefrontIcon, UserGroupIcon } from '@heroicons/react/24/outline';
 import { ListTableCard, TextWithSupport, type ListColumn, type ListRow } from '@/components/portal/ListTableCard';
 import { applySort } from '@/components/portal/sort';
@@ -15,6 +14,8 @@ import { requireSession } from '@/lib/server/session';
 import { formatNairaCompact } from '@/lib/utils/money';
 import { AddPartyModal } from './AddPartyModal';
 import { AddUserModal } from './AddUserModal';
+import { first, type Search } from '@/lib/utils/search-params';
+import { FilterChips, SearchBox } from '@/components/portal/SearchBox';
 
 const PAGE_SIZE = 10;
 export type Kind = 'investees' | 'investors';
@@ -27,8 +28,6 @@ const STATUS_TABS = [
 ] as const;
 type Tab = (typeof STATUS_TABS)[number]['key'];
 
-type Search = Record<string, string | string[] | undefined>;
-const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
 
 function href(kind: Kind, q: string, tab: Tab, page = 1): string {
   const p = new URLSearchParams();
@@ -179,29 +178,8 @@ export async function PartiesList({ kind, searchParams }: { kind: Kind; searchPa
       <Container>
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-3">
-            <form method="get" action={BASE[kind]} role="search" className="w-full sm:w-[400px]">
-              {tab ? <input type="hidden" name="tab" value={tab} /> : null}
-              <label className="relative block">
-                <span className="sr-only">Search parties</span>
-                <MagnifyingGlassIcon className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-neutral-500" aria-hidden />
-                <input
-                  type="search"
-                  name="q"
-                  defaultValue={q}
-                  placeholder={`Search ${kind} by name${kind === 'investees' ? ' or sector' : ''}`}
-                  className="h-11 w-full rounded-lg border border-neutral-300 bg-white py-2.5 pl-11 pr-3.5 text-base text-neutral-900 shadow-xs placeholder:text-neutral-500 focus:border-brand-300 focus:outline-none focus:ring-4 focus:ring-brand-100"
-                />
-              </label>
-            </form>
-            {q ? (
-              <div className="flex flex-wrap items-center gap-3">
-                <Link href={href(kind, '', tab)} className="inline-flex h-6 items-center gap-1 rounded-2xl bg-brand-50 py-0.5 pl-2.5 pr-2 text-sm font-medium text-brand-700 hover:bg-brand-100">
-                  “{q}”
-                  <XMarkIcon className="h-3 w-3 text-brand-500" aria-hidden />
-                  <span className="sr-only">(remove filter)</span>
-                </Link>
-              </div>
-            ) : null}
+            <SearchBox action={BASE[kind]} value={q} placeholder={`Search ${kind} by name${kind === 'investees' ? ' or sector' : ''}`} hidden={{ tab }} />
+            <FilterChips chips={q ? [{ label: `“${q}”`, href: href(kind, '', tab) }] : []} />
           </div>
 
           <ListTableCard

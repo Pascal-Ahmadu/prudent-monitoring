@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { ArrowDownTrayIcon, MagnifyingGlassIcon, XMarkIcon } from '@heroicons/react/20/solid';
+import { ArrowDownTrayIcon } from '@heroicons/react/20/solid';
 import { BellAlertIcon } from '@heroicons/react/24/outline';
 import type { AlertSeverity, AlertStatus } from '@/lib/domain/types';
 import { ListTableCard, TextWithSupport, type ListColumn, type ListRow } from '@/components/portal/ListTableCard';
@@ -18,6 +17,8 @@ import { requireSession } from '@/lib/server/session';
 import { formatDate, formatDateTime, RULE_LABEL, titleCase } from '@/lib/utils/format';
 import { AlertRowActions } from './_components/AlertRowActions';
 import { aiDraftingEnabled } from './actions';
+import { first, many, type Search } from '@/lib/utils/search-params';
+import { FilterChips, SearchBox } from '@/components/portal/SearchBox';
 
 export const metadata: Metadata = { title: 'Alerts' };
 
@@ -31,9 +32,6 @@ const STATUS_TABS: { key: '' | AlertStatus; label: string }[] = [
 ];
 const SEVERITIES: AlertSeverity[] = ['high', 'medium', 'low'];
 
-type Search = Record<string, string | string[] | undefined>;
-const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
-const many = (v: string | string[] | undefined) => (Array.isArray(v) ? v : v ? [v] : []).flatMap((x) => x.split(',')).map((x) => x.trim()).filter(Boolean);
 
 interface AlertQuery {
   tab: '' | AlertStatus;
@@ -203,45 +201,10 @@ export default async function AlertsPage({ searchParams }: { searchParams: Promi
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-3">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
-              <form method="get" action={BASE} role="search" className="w-full sm:w-[400px]">
-                {query.tab ? <input type="hidden" name="tab" value={query.tab} /> : null}
-                {query.severity.map((x) => (
-                  <input key={`s-${x}`} type="hidden" name="severity" value={x} />
-                ))}
-                {query.rule.map((x) => (
-                  <input key={`r-${x}`} type="hidden" name="rule" value={x} />
-                ))}
-                {query.investee.map((x) => (
-                  <input key={`i-${x}`} type="hidden" name="investee" value={x} />
-                ))}
-                {query.investor.map((x) => (
-                  <input key={`v-${x}`} type="hidden" name="investor" value={x} />
-                ))}
-                <label className="relative block">
-                  <span className="sr-only">Search alerts</span>
-                  <MagnifyingGlassIcon className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-neutral-500" aria-hidden />
-                  <input
-                    type="search"
-                    name="q"
-                    defaultValue={query.q}
-                    placeholder="Search by rule, message, investee or investor"
-                    className="h-11 w-full rounded-lg border border-neutral-300 bg-white py-2.5 pl-11 pr-3.5 text-base text-neutral-900 shadow-xs placeholder:text-neutral-500 focus:border-brand-300 focus:outline-none focus:ring-4 focus:ring-brand-100"
-                  />
-                </label>
-              </form>
+              <SearchBox action={BASE} value={query.q} placeholder="Search by rule, message, investee or investor" hidden={{ tab: query.tab, severity: query.severity, rule: query.rule, investee: query.investee, investor: query.investor }} />
               <FilterPanel basePath={BASE} hidden={{ ...(query.tab ? { tab: query.tab } : {}), ...(query.q ? { q: query.q } : {}) }} groups={groups} clearHref={clearHref} />
             </div>
-            {chips.length > 0 ? (
-              <div className="flex flex-wrap items-center gap-3">
-                {chips.map((chip) => (
-                  <Link key={chip.label} href={chip.href} className="inline-flex h-6 items-center gap-1 rounded-2xl bg-brand-50 py-0.5 pl-2.5 pr-2 text-sm font-medium text-brand-700 hover:bg-brand-100">
-                    {chip.label}
-                    <XMarkIcon className="h-3 w-3 text-brand-500" aria-hidden />
-                    <span className="sr-only">(remove filter)</span>
-                  </Link>
-                ))}
-              </div>
-            ) : null}
+            <FilterChips chips={chips} clearHref={clearHref} />
           </div>
 
           <ListTableCard

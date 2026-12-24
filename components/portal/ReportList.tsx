@@ -3,9 +3,8 @@ import { DocumentTextIcon, PaperClipIcon } from '@heroicons/react/24/outline';
 import type { Evidence, MonitoringReport, ReportEvent } from '@/lib/domain/types';
 import { Badge, toneFor } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
-import { formatDateTime, formatVolume, titleCase } from '@/lib/utils/format';
+import { formatBytes, formatDateTime, formatVolume, titleCase } from '@/lib/utils/format';
 
-const formatBytes = (n: number) => (n >= 1_048_576 ? `${(n / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 export function ReportList({
   reports,

@@ -43,3 +43,12 @@ export function formatNairaCompact(kobo: Kobo): string {
   }
   return formatNaira(kobo);
 }
+
+/** Kobo → naira millions, for chart axes. */
+export const koboToMillions = (kobo: Kobo): number => kobo / 100 / 1_000_000;
+
+/** Kobo → naira thousands, for per-unit price charts. */
+export const koboToThousands = (kobo: Kobo): number => kobo / 100 / 1000;
+
+/** "₦12m" style label for a value already in millions. */
+export const millionsLabel = (v: number): string => `₦${v.toFixed(0)}m`;

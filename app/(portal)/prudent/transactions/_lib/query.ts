@@ -6,6 +6,7 @@
 
 import type { TransactionView } from '@/lib/app/contract';
 import { nairaToKobo } from '@/lib/utils/money';
+import { first, isoDate, many, type Search } from '@/lib/utils/search-params';
 
 export type ListView = 'transactions' | 'reports' | 'repayments';
 export const VIEWS: ListView[] = ['transactions', 'reports', 'repayments'];
@@ -28,17 +29,10 @@ export interface ListQuery {
   page: number;
 }
 
-export type Search = Record<string, string | string[] | undefined>;
+export type { Search } from '@/lib/utils/search-params';
 
 export const DEFAULT_QUERY: ListQuery = { view: 'transactions', q: '', from: '', to: '', investee: [], investor: [], commodity: [], alerts: 'all', min: '', max: '', tab: '', page: 1 };
 
-const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? '';
-const many = (v: string | string[] | undefined) =>
-  (Array.isArray(v) ? v : v ? [v] : [])
-    .flatMap((x) => x.split(','))
-    .map((x) => x.trim())
-    .filter(Boolean);
-const isoDate = (v: string) => (/^\d{4}-\d{2}-\d{2}$/.test(v) ? v : '');
 const numberish = (v: string) => (v !== '' && Number.isFinite(Number(v)) && Number(v) >= 0 ? v : '');
 
 export function parseListQuery(sp: Search): ListQuery {

@@ -12,9 +12,7 @@ import type { ActionState } from '@/lib/server/actions';
 import type { DraftKind } from '@/lib/ai/drafter';
 import { acknowledgeAlertAction, recordRecommendationAction, resolveAlertAction } from '@/app/(portal)/prudent/transactions/actions';
 import { draftAlertTextAction } from '../actions';
-
-const requiredError = (res: ActionState, field: string, pending: boolean) =>
-  pending ? undefined : (res.fieldErrors?.[field] ?? (res.issues?.some((i) => /Too small|>=1 characters/.test(i)) ? 'Required.' : undefined));
+import { requiredFieldError } from '@/lib/utils/form-errors';
 
 /**
  * "Draft with AI": asks the server for a draft of the given kind and hands
@@ -68,8 +66,8 @@ export function AlertRowActions({ alert, transactionLabel, aiEnabled = false }: 
   const [rec, recommendAction, recommendPending] = useActionState<ActionState, FormData>(recordRecommendationAction, {});
   const resolveId = `resolve-${alert.id}`;
   const recommendId = `recommend-${alert.id}`;
-  const noteError = requiredError(res, 'note', resolvePending);
-  const recError = requiredError(rec, 'text', recommendPending);
+  const noteError = requiredFieldError(res, resolvePending, 'note');
+  const recError = requiredFieldError(rec, recommendPending, 'text');
 
   if (alert.status === 'resolved') return null;
 

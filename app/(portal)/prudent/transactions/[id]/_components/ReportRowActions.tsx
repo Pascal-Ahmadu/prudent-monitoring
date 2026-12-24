@@ -13,28 +13,10 @@ import { Modal } from '@/components/ui/modal';
 import { TextareaField } from '@/components/ui/textarea';
 import type { ActionState } from '@/lib/server/actions';
 import { amendReportAction, publishReportAction, updateDraftReportAction, verifyReportAction } from '../../actions';
+import { humanizeFieldError } from '@/lib/utils/form-errors';
+import { useActionModal, type ActionModal } from '@/components/ui/use-action-modal';
 
-const humanize = (m?: string) => (m && /Too small|>=1 characters/.test(m) ? 'Required.' : m && /NaN|expected number/.test(m) ? 'Enter a number.' : m);
 
-function useActionModal(action: (prev: ActionState, formData: FormData) => Promise<ActionState>) {
-  const [open, setOpen] = useState(false);
-  const [state, formAction, pending] = useActionState<ActionState, FormData>(action, {});
-  const [seen, setSeen] = useState<ActionState>(state);
-  const fresh = state !== seen;
-  const visible = open && !(fresh && state.ok === true);
-  const errors = pending || !fresh ? undefined : state.fieldErrors;
-  const values = fresh && state.ok === false ? state.values : undefined;
-  const message = !pending && fresh && state.ok === false && !errors ? state.message : undefined;
-  const show = () => {
-    setSeen(state);
-    setOpen(true);
-  };
-  const hide = () => {
-    setSeen(state);
-    setOpen(false);
-  };
-  return { visible, show, hide, formAction, pending, errors, values, message };
-}
 
 const btn = 'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-semibold shadow-xs disabled:cursor-not-allowed disabled:opacity-60';
 const secondary = `${btn} border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50`;
@@ -56,7 +38,7 @@ export function ReportRowActions({ report, transactionId, volumeUnit, uploadsEna
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploading, startUpload] = useTransition();
   const router = useRouter();
-  const e = (m: ReturnType<typeof useActionModal>, f: string) => humanize(m.errors?.[f]);
+  const e = (m: ActionModal, f: string) => humanizeFieldError(m.errors?.[f]);
 
   const upload = () =>
     startUpload(async () => {

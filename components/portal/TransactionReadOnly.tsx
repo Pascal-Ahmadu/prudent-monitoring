@@ -17,14 +17,12 @@ import { Container } from '@/components/ui/container';
 import { EmptyState } from '@/components/ui/empty-state';
 import { KpiCard } from '@/components/ui/kpi-card';
 import { monthsEndingAt } from '@/lib/domain/market-series';
-import { capitalTimelineForMonths, MONTH_LABELS, monthOverMonth } from '@/lib/domain/timeline';
-import { COMMODITY_LABEL, formatDate, formatPercent, formatVolume } from '@/lib/utils/format';
-import { formatNairaCompact } from '@/lib/utils/money';
+import { capitalTimelineForMonths, monthLabel, monthOverMonth } from '@/lib/domain/timeline';
+import { COMMODITY_LABEL, formatBytes, formatDate, formatPercent, formatVolume } from '@/lib/utils/format';
+import { formatNairaCompact, koboToMillions } from '@/lib/utils/money';
+import { NARROW, ROW, WIDE } from '@/components/portal/layout';
 
 const MONTHS_SHOWN = 6;
-const toMillions = (kobo: number) => kobo / 100 / 1_000_000;
-const monthLabel = (ym: string) => MONTH_LABELS[Number(ym.slice(5, 7)) - 1];
-const formatBytes = (n: number) => (n >= 1_048_576 ? `${(n / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 /**
  * The investor's and investee's view of one transaction: the same rows as
@@ -59,9 +57,6 @@ export function TransactionReadOnly({
   const party = counterparty === 'investee' ? view.investee : view.investor;
   const other = counterparty === 'investee' ? view.investor : view.investee;
 
-  const rowClass = 'flex flex-col gap-6 lg:flex-row lg:items-stretch';
-  const narrowClass = 'lg:w-[282px] lg:shrink-0';
-  const wideClass = 'flex min-w-0 flex-1';
 
   const columns: ListColumn[] = [
     { key: 'report', header: 'Report', sortable: true },
@@ -140,13 +135,13 @@ export function TransactionReadOnly({
       </Container>
 
       <Container>
-        <div className={rowClass}>
-          <CardShell title="Milestones" description="The agreed timeline for this transaction." className={narrowClass}>
+        <div className={ROW}>
+          <CardShell title="Milestones" description="The agreed timeline for this transaction." className={NARROW}>
             <div className="min-h-0 flex-1 overflow-y-auto">
               <MilestoneList milestones={view.milestones} today={today} />
             </div>
           </CardShell>
-          <div className={wideClass}>
+          <div className={WIDE}>
             <ChartCard
               title="Capital flows"
               description="Capital deployed, principal repaid and outstanding exposure on this transaction, month by month."
@@ -158,9 +153,9 @@ export function TransactionReadOnly({
                 { key: 'outstanding', label: 'Outstanding', value: formatNairaCompact(m.outstandingPrincipalKobo), change: monthOverMonth(timeline, 'outstandingKobo'), changeLabel: 'vs last month' },
               ]}
               series={[
-                { key: 'deployed', label: 'Deployed', color: CHART_COLORS[0], values: timeline.map((p) => toMillions(p.deployedKobo)) },
-                { key: 'repaid', label: 'Repaid', color: CHART_COLORS[1], values: timeline.map((p) => toMillions(p.repaidKobo)) },
-                { key: 'outstanding', label: 'Outstanding', color: CHART_COLORS[2], values: timeline.map((p) => toMillions(p.outstandingKobo)) },
+                { key: 'deployed', label: 'Deployed', color: CHART_COLORS[0], values: timeline.map((p) => koboToMillions(p.deployedKobo)) },
+                { key: 'repaid', label: 'Repaid', color: CHART_COLORS[1], values: timeline.map((p) => koboToMillions(p.repaidKobo)) },
+                { key: 'outstanding', label: 'Outstanding', color: CHART_COLORS[2], values: timeline.map((p) => koboToMillions(p.outstandingKobo)) },
               ]}
             />
           </div>
@@ -168,13 +163,13 @@ export function TransactionReadOnly({
       </Container>
 
       <Container>
-        <div className={rowClass} id="repayments">
-          <CardShell title="Open alerts" description="Risks Prudent's rules engine has raised, with Prudent's recommendation where recorded." className={narrowClass}>
+        <div className={ROW} id="repayments">
+          <CardShell title="Open alerts" description="Risks Prudent's rules engine has raised, with Prudent's recommendation where recorded." className={NARROW}>
             <div className="min-h-0 flex-1 overflow-y-auto">
               <AlertList alerts={openAlerts} recommendations={view.recommendations} emptyTitle="No open alerts" />
             </div>
           </CardShell>
-          <div className={wideClass}>
+          <div className={WIDE}>
             <CardShell title="Repayments" description="Principal received, with the balance after each one." className="flex-1">
               <RepaymentList repayments={view.repayments} capitalDeployedKobo={t.capitalDeployedKobo} />
             </CardShell>
@@ -200,11 +195,11 @@ export function TransactionReadOnly({
       </Container>
 
       <Container>
-        <div className={rowClass}>
-          <div className={narrowClass}>
+        <div className={ROW}>
+          <div className={NARROW}>
             <MarketPricePanel commodity={t.commodity} price={view.marketPrice} unit={t.volumeUnit} />
           </div>
-          <div className={wideClass}>
+          <div className={WIDE}>
             <CardShell title="Prudent's recommendations" description="Mitigation actions Prudent has recorded on this transaction, newest first." className="flex-1">
               <RecommendationList recommendations={view.recommendations} alerts={view.alerts} />
             </CardShell>

@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useRef, useState } from 'react';
+import { useRef } from 'react';
 import { PlusIcon } from '@heroicons/react/20/solid';
 import { BanknotesIcon, DocumentPlusIcon, FlagIcon, UserGroupIcon } from '@heroicons/react/24/outline';
 import { Button } from '@/components/ui/button';
@@ -10,37 +10,11 @@ import { InputField } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
 import { SelectField, type SelectOption } from '@/components/ui/select';
 import { TextareaField } from '@/components/ui/textarea';
-import type { ActionState } from '@/lib/server/actions';
 import { addMilestoneAction, assignInvestorAction, createDraftReportAction, recordRepaymentAction } from '../../actions';
+import { humanizeFieldError } from '@/lib/utils/form-errors';
+import { useActionModal, type ActionModal } from '@/components/ui/use-action-modal';
 
-const humanize = (m?: string) => (m && /Too small|>=1 characters/.test(m) ? 'Required.' : m && /YYYY-MM-DD|Not a real date/.test(m) ? 'Enter a date.' : m && /NaN|expected number/.test(m) ? 'Enter a number.' : m);
 
-/**
- * A modal around a server action that can be used again and again: results
- * seen before the modal was (re)opened are stale, a fresh success closes it,
- * a fresh failure keeps it open with the errors.
- */
-function useActionModal(action: (prev: ActionState, formData: FormData) => Promise<ActionState>) {
-  const [open, setOpen] = useState(false);
-  const [state, formAction, pending] = useActionState<ActionState, FormData>(action, {});
-  const [seen, setSeen] = useState<ActionState>(state);
-  const fresh = state !== seen;
-  const succeeded = fresh && state.ok === true;
-  const visible = open && !succeeded;
-  const errors = pending || !fresh ? undefined : state.fieldErrors;
-  const values = fresh && state.ok === false ? state.values : undefined;
-  const message = !pending && fresh && state.ok === false && !errors ? state.message : undefined;
-  const issues = !pending && fresh && state.ok === false && !errors ? state.issues : undefined;
-  const show = () => {
-    setSeen(state);
-    setOpen(true);
-  };
-  const hide = () => {
-    setSeen(state);
-    setOpen(false);
-  };
-  return { visible, show, hide, formAction, pending, errors, values, message, issues, lastSuccess: succeeded ? state.message : undefined };
-}
 
 export function TransactionActions({
   transactionId,
@@ -60,7 +34,7 @@ export function TransactionActions({
   const report = useActionModal(createDraftReportAction);
   const reassign = useActionModal(assignInvestorAction);
   const formRef = useRef<HTMLFormElement>(null);
-  const e = (m: ReturnType<typeof useActionModal>, f: string) => humanize(m.errors?.[f]);
+  const e = (m: ActionModal, f: string) => humanizeFieldError(m.errors?.[f]);
 
   return (
     <div className="flex flex-wrap items-center gap-3">
@@ -100,8 +74,8 @@ export function TransactionActions({
       >
         <form id="repayment-form" action={repayment.formAction} noValidate className="flex flex-col gap-3">
           <input type="hidden" name="transactionId" value={transactionId} />
-          <InputField id="amountNaira" name="amountNaira" type="number" inputMode="decimal" min={0} step="any" label="Amount (₦)" icon={BanknotesIcon} placeholder="10,000,000" defaultValue={repayment.values?.amountNaira ?? ''} error={e(repayment, 'amountNaira') ?? humanize(repayment.errors?.amountKobo)} required />
-          <DateField id="paidOn" name="paidOn" label="Paid on" defaultValue={repayment.values?.paidOn ?? ''} error={e(repayment, 'paidOn') ?? humanize(repayment.errors?.paidAt)} required />
+          <InputField id="amountNaira" name="amountNaira" type="number" inputMode="decimal" min={0} step="any" label="Amount (₦)" icon={BanknotesIcon} placeholder="10,000,000" defaultValue={repayment.values?.amountNaira ?? ''} error={e(repayment, 'amountNaira') ?? humanizeFieldError(repayment.errors?.amountKobo)} required />
+          <DateField id="paidOn" name="paidOn" label="Paid on" defaultValue={repayment.values?.paidOn ?? ''} error={e(repayment, 'paidOn') ?? humanizeFieldError(repayment.errors?.paidAt)} required />
           {repayment.message ? <FormMessage message={repayment.message} issues={repayment.issues} /> : null}
         </form>
       </Modal>

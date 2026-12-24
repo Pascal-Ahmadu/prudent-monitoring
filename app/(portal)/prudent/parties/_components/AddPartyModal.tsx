@@ -9,8 +9,8 @@ import { InputField } from '@/components/ui/input';
 import { Modal } from '@/components/ui/modal';
 import type { ActionState } from '@/lib/server/actions';
 import { createInvesteeAction, createInvestorAction } from '@/app/(portal)/prudent/actions';
+import { humanizeFieldError } from '@/lib/utils/form-errors';
 
-const humanize = (m?: string) => (m && /Too small|>=1 characters/.test(m) ? 'Required.' : m);
 
 /**
  * "Add investee" / "Add investor" per the modal spec: user-plus featured
@@ -92,11 +92,11 @@ export function AddPartyModal({ kind, size = 'md' }: { kind: 'investee' | 'inves
             icon={BuildingOffice2Icon}
             placeholder={kind === 'investee' ? 'e.g. Alpha Commodities Ltd' : 'e.g. Ark Capital Fund II'}
             defaultValue={values?.name ?? ''}
-            error={humanize(errors?.name)}
+            error={humanizeFieldError(errors?.name)}
             required
           />
           {kind === 'investee' ? (
-            <InputField id={`${formId}-sector`} name="sector" label="Sector" placeholder="e.g. Agriculture" defaultValue={values?.sector ?? ''} error={humanize(errors?.sector)} required />
+            <InputField id={`${formId}-sector`} name="sector" label="Sector" placeholder="e.g. Agriculture" defaultValue={values?.sector ?? ''} error={humanizeFieldError(errors?.sector)} required />
           ) : null}
           <button
             type="button"

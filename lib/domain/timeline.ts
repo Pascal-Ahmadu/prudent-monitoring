@@ -47,3 +47,6 @@ export function monthOverMonth(points: MonthPoint[], field: 'deployedKobo' | 're
 
 /** Fraction in [0, 1] of `part` over `whole`; 0 when whole is 0. */
 export const ratio = (part: number, whole: number): number => (whole > 0 ? Math.min(1, Math.max(0, part / whole)) : 0);
+
+/** "2026-12" → "Dec". */
+export const monthLabel = (ym: string): string => MONTH_LABELS[Number(ym.slice(5, 7)) - 1];
