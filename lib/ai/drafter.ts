@@ -89,13 +89,13 @@ export function anthropicDrafter({ apiKey, model = 'claude-opus-5-5', fetchImpl 
         body: JSON.stringify({
           model,
           max_tokens: 400,
-          temperature: 0.3,
           system: SYSTEM,
           messages: [{ role: 'user', content: `${INSTRUCTIONS[kind]}\n\nFacts:\n${facts}` }],
         }),
       });
       if (!res.ok) {
-        console.error(JSON.stringify({ event: 'ai.draft_failed', status: res.status }));
+        const body = (await res.text().catch(() => '')).slice(0, 300);
+        console.error(JSON.stringify({ event: 'ai.draft_failed', status: res.status, body }));
         throw new DrafterUnavailableError(res.status === 401 || res.status === 403 ? 'AI drafting is not configured correctly.' : 'AI drafting is not available right now.');
       }
       const json = (await res.json()) as { content?: { type: string; text?: string }[] };
