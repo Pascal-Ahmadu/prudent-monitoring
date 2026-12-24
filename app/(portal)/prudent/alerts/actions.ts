@@ -44,6 +44,7 @@ export async function draftAlertTextAction(kind: DraftKind, alertId: string): Pr
     });
     return { ok: true, text };
   } catch (e) {
+    if (!(e instanceof DrafterUnavailableError)) console.error(JSON.stringify({ event: 'ai.draft_action_failed', error: String(e), stack: e instanceof Error ? e.stack?.slice(0, 600) : undefined }));
     return { ok: false, message: e instanceof DrafterUnavailableError ? e.message : 'AI drafting is not available right now.' };
   }
 }

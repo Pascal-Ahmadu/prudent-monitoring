@@ -78,12 +78,14 @@ export interface AnthropicOptions {
 }
 
 /** Calls the Messages API directly (Claude Opus 5.5 by default); a small, dependency-free client that works on Workers. */
-export function anthropicDrafter({ apiKey, model = 'claude-opus-5-5', fetchImpl = fetch, timeoutMs = 20_000 }: AnthropicOptions): Drafter {
+export function anthropicDrafter({ apiKey, model = 'claude-opus-5-5', fetchImpl, timeoutMs = 20_000 }: AnthropicOptions): Drafter {
+  // Call fetch through globalThis: a detached reference throws "Illegal invocation" on Workers.
+  const doFetch: typeof fetch = fetchImpl ?? ((input, init) => globalThis.fetch(input, init));
   const attempt = async (kind: DraftKind, facts: string): Promise<string> => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const res = await fetchImpl('https://api.anthropic.com/v1/messages', {
+      const res = await doFetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         signal: controller.signal,
         headers: { 'content-type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
