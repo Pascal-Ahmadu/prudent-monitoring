@@ -1,7 +1,7 @@
 # Prudent Monitoring — Product Requirements (MVP)
 
 **Status:** Draft v1 · **Date:** 2026-12-23 · **Owner:** Pascal Ahmadu
-**Context:** Ark Capital Product Engineering assessment. Time budget 8–12 working hours. Deployed on Cloudflare.
+**Context:** Ark Capital Product Engineering assessment. Time budget 8 to 12 working hours. Platform open; Cloudflare chosen (ADR 0001).
 
 ---
 

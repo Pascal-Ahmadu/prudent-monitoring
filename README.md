@@ -4,6 +4,21 @@ A transaction-monitoring platform for commodity-trade finance. Prudent verifies 
 
 Built for the Ark Capital senior product engineer assessment. Runs on Cloudflare Workers with D1 and R2.
 
+## Live
+
+**https://prudent-monitoring.carm-portal.workers.dev**
+
+| Portal | Email | Password |
+| --- | --- | --- |
+| Prudent | analyst@prudent.test | Prudent!2026 |
+| Investor A | investor.a@prudent.test | InvestorA!2026 |
+| Investor B | investor.b@prudent.test | InvestorB!2026 |
+| Investee: Alpha Commodities | alpha@prudent.test | Alpha!2026 |
+| Investee: Horizon Trading | horizon@prudent.test | Horizon!2026 |
+| Investee: Meridian Minerals | meridian@prudent.test | Meridian!2026 |
+
+Investor A and Investor B finance different deals; sign in as both to see that neither can reach the other's transactions.
+
 - Product requirements: [docs/PRD.md](docs/PRD.md)
 - Technical document: [docs/TECHNICAL.md](docs/TECHNICAL.md)
 - Architecture decisions: [docs/decisions](docs/decisions/README.md)
@@ -29,16 +44,7 @@ npm run db:reset      # applies D1 migrations and seeds sample data (local)
 npm run dev           # http://localhost:3000
 ```
 
-Sample accounts:
-
-| Portal | Email | Password |
-| --- | --- | --- |
-| Prudent | analyst@prudent.test | Prudent!2026 |
-| Investor A | investor.a@prudent.test | InvestorA!2026 |
-| Investor B | investor.b@prudent.test | InvestorB!2026 |
-| Investee: Alpha Commodities | alpha@prudent.test | Alpha!2026 |
-| Investee: Horizon Trading | horizon@prudent.test | Horizon!2026 |
-| Investee: Meridian Minerals | meridian@prudent.test | Meridian!2026 |
+The seed creates the same accounts listed under Live above.
 
 To refresh market prices locally, run the Worker and trigger the cron:
 

@@ -41,11 +41,20 @@ html {
   color-scheme: light;
 }
 
-/* No focus outlines anywhere (requested); controls keep their own hover states. */
-*:focus,
+/* Mouse and touch focus show nothing; keyboard focus shows a subtle brand ring. */
+*:focus {
+  outline: none;
+  box-shadow: none;
+}
+
 *:focus-visible {
-  outline: none !important;
-  box-shadow: none !important;
+  outline: 2px solid var(--color-brand-300);
+  outline-offset: 2px;
+}
+
+/* On the brand-coloured header a lavender ring is invisible; use white. */
+.bg-brand-700 :focus-visible {
+  outline-color: rgb(255 255 255 / 0.8);
 }
 
 /* Form fields keep the brand focus ring from the spec. */
@@ -53,7 +62,8 @@ input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 [role='combobox']:focus-visible {
-  box-shadow: 0 0 0 4px var(--color-brand-100) !important;
+  outline: none;
+  box-shadow: 0 0 0 4px var(--color-brand-100);
 }
 
 body {

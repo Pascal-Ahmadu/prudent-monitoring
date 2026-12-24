@@ -15,7 +15,7 @@ browser ──►  Next.js 16 (App Router) via OpenNext  ──►  lib/app (use
 
 **Hexagonal, deliberately.** `lib/domain` is pure TypeScript: metrics, alert rules, timelines, unit conversions. `lib/app` implements the `MonitoringApp` contract: every use case takes the caller's session first, enforces scope, validates with zod, writes an audit entry. Everything outside (D1, R2, Yahoo, Anthropic, React) is an adapter behind a port. The BDD suite drives the contract directly over in-memory ports, so the rules were green before a single page existed (ADR 0002, 0008).
 
-**Why Cloudflare.** The brief asked for it, and it fits: one Worker serves the app, runs the cron, and talks to D1 and R2 with no servers to keep warm. OpenNext adapts Next.js; a small custom entry adds the scheduled handler (ADR 0001, 0009). Cost at this scale rounds to zero.
+**Why Cloudflare.** The brief left the platform open. I chose it because one Worker runs the app, the schedule, the database and file storage, with no servers to keep warm and a cost that rounds to zero at this scale. OpenNext adapts Next.js; a small custom entry adds the scheduled handler (ADR 0001, 0009).
 
 ## 2. Data model
 
@@ -127,7 +127,6 @@ The commit history runs from 03:31 to 14:04 on 24 December 2026, a span of 10.5 
 
 - Evidence upload depends on the R2 binding; on a deployment without it the upload button is disabled and the routes answer 503 with a clear message, and everything else works.
 - Price history fills in over time; a fresh database has one snapshot per commodity, so trend charts start flat.
-- Focus outlines were removed at the product owner's request; restoring a subtle ring is a one-line change if keyboard accessibility is required.
 - Cache Components are off because OpenNext does not fully support them on Cloudflare yet.
 - No email or push notifications; the bell shows unresolved alerts on sign-in.
 - Investor and investee transaction pages are read-only views of the same data the Prudent page shows, filtered to published reports; they do not yet have their own charts.
