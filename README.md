@@ -22,6 +22,7 @@ Investor A and Investor B finance different deals; sign in as both to see that n
 - Product requirements: [docs/PRD.md](docs/PRD.md)
 - Technical document: [docs/TECHNICAL.md](docs/TECHNICAL.md)
 - Architecture decisions: [docs/decisions](docs/decisions/README.md)
+- Extending it (add a rule, add a field): [docs/EXTENDING.md](docs/EXTENDING.md)
 - Demo click path: [docs/DEMO-SCRIPT.md](docs/DEMO-SCRIPT.md)
 
 ## What it does

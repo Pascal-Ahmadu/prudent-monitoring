@@ -88,7 +88,7 @@ Over 470 tests in four layers, run by `npm test` and in CI (the browser layer by
 
 ## 10. Trade-offs
 
-Each of these cost something. The ADR records the alternatives considered.
+Each of these cost something. The ADR records the alternatives considered. `EXTENDING.md` beside this file walks through the two most likely changes, a new alert rule and a new transaction field, file by file.
 
 | Decision | What it bought | What it cost | ADR |
 | --- | --- | --- | --- |
