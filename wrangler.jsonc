@@ -30,7 +30,13 @@
       "database_id": "4da0f238-66b0-4166-8d1d-065e12bb99e1",
       "migrations_dir": "drizzle/migrations"
     }
+  ],
+  // Evidence files. Local dev and tests use Miniflare's R2 emulation; production needs the bucket:
+  //   npx wrangler r2 bucket create prudent-monitoring-evidence   (login token needs R2 scope)
+  "r2_buckets": [
+    {
+      "binding": "EVIDENCE",
+      "bucket_name": "prudent-monitoring-evidence"
+    }
   ]
-  // R2 (evidence files) binding is added once the bucket exists and the login token has R2 scope:
-  //   npx wrangler r2 bucket create prudent-monitoring-evidence
 }
