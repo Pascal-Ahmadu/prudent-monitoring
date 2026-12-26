@@ -23,7 +23,6 @@ Investor A and Investor B finance different deals; sign in as both to see that n
 - Technical document: [docs/TECHNICAL.md](docs/TECHNICAL.md)
 - Architecture decisions: [docs/decisions](docs/decisions/README.md)
 - Extending it (add a rule, add a field): [docs/EXTENDING.md](docs/EXTENDING.md)
-- Demo click path: [docs/DEMO-SCRIPT.md](docs/DEMO-SCRIPT.md)
 
 ## What it does
 
@@ -101,5 +100,5 @@ lib/storage     Blob store port, R2 adapter, evidence rules
 features/       Gherkin specs (access control, report lifecycle, alerts, pricing)
 tests/          Vitest: domain, BDD, adapters, market, AI, storage
 drizzle/        Migrations and seed SQL (generated through the use cases)
-docs/           PRD, technical document, ADRs, demo script
+docs/           PRD, technical document, ADRs, extending guide
 ```
