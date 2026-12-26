@@ -20,7 +20,7 @@ Built for the Ark Capital senior product engineer assessment. Runs on Cloudflare
 Investor A and Investor B finance different deals; sign in as both to see that neither can reach the other's transactions.
 
 - Product requirements: [docs/PRD.md](docs/PRD.md)
-- Technical document: [docs/TECHNICAL.md](docs/TECHNICAL.md)
+- Technical document: [docs/TECHNICAL.md](docs/TECHNICAL.md) ([PDF](docs/TECHNICAL.pdf))
 - Architecture decisions: [docs/decisions](docs/decisions/README.md)
 - Extending it (add a rule, add a field): [docs/EXTENDING.md](docs/EXTENDING.md)
 
