@@ -146,6 +146,6 @@ In the order I would do it.
 5. **Notifications to users.** Email on publish, on a new alert and on a recommendation; the bell stays as the in-app view.
 6. **Evidence hardening.** Virus scanning on upload, image thumbnails, and signed short-lived download URLs instead of streaming through the Worker.
 7. **Second price source per commodity.** Sesame and lithium remain simulated until a paid feed is chosen; the provider port already supports several adapters and the UI already labels the source.
-8. **Accessibility pass.** Keyboard focus is visible again; a screen-reader review of the custom select, calendar and modal, and a contrast check of the brand palette, remain.
+8. **Accessibility pass.** A screen-reader review of the custom select, calendar and modal, and a contrast check of the brand palette.
 9. **Load and data-volume checks.** Lists are paginated in the UI but filtered in memory after one query per table; past a few thousand transactions the filters move into SQL with indexes on investor, investee and status.
 10. **Multi-tenancy** if Prudent ever operates more than one monitoring firm: a tenant id on the scope and every table, not a new architecture.
