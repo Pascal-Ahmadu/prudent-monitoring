@@ -110,7 +110,7 @@ Two distinct uses, and they should not be confused.
 **In the build.** Claude Code was used as a pair programmer for the whole session, with me directing and reviewing. The division of labour was:
 
 - I set the order of work (PRD, then Gherkin features and failing tests, then the domain and application layers, then adapters, then UI), supplied every screen as Figma CSS, and reviewed each result; most screens went through several correction rounds before they matched the spec.
-- I made the decisions recorded in the ADRs and the product calls in this document (404 over 403, simulated prices labelled rather than omitted, no focus rings, confirmation before destructive actions).
+- I made the decisions recorded in the ADRs and the product calls in this document (404 over 403, simulated prices labelled rather than omitted, confirmation before destructive actions).
 - I owned every account-level action: GitHub, Cloudflare, secrets, API keys, deploys.
 - The AI drafted code, tests and documentation, ran the test suite after each change, and drove the running app in a headless browser to check what it had built. That loop found defects that the unit tests alone would not have: a streamed loading shell turning a scoped 404 into a 200, a `fetch` reference that fails only on Workers, a model spending its whole token budget on reasoning and returning no text, and a Worker secret that had been saved empty.
 - Nothing was merged that the suite did not cover. Where the AI's first version was generic (a second navigation row instead of a submenu, native selects, a back arrow instead of breadcrumbs) it was sent back.
@@ -119,9 +119,11 @@ I would use it the same way on a production team: it is fast at the parts with a
 
 ## 12. Actual hours
 
-Total: **10 hours**, against the brief's 8 to 12 hour budget.
+Total: **about 10 working hours**, inside the brief's 8 to 12 hour budget.
 
-The commit history runs from 03:31 to 14:04 on 24 December 2026, a span of 10.5 hours with one 1.5 hour gap. The hour before the first commit went on reading the brief, writing the PRD and the feature files. The broad split was about a third on the domain, application layer and tests, a third on the UI across the three portals, and the remaining third on Cloudflare, CI, live debugging and documentation.
+Commits on 24 December 2026 run from 03:31 to 16:36. That span is 13 hours, but it includes two breaks of over an hour and several shorter ones, so it is longer than the time worked. About an hour before the first commit went on reading the brief, writing the PRD and the feature files. The last stretch of the afternoon was testing the live deployment and fixing what it showed: market prices failing on Workers, evidence on published reports, and a script that restores the demo data.
+
+The video and this document were prepared on 26 December and are not counted as development time. The broad split was about a third on the domain, application layer and tests, a third on the UI across the three portals, and the remaining third on Cloudflare, CI, live debugging and documentation.
 
 ## 13. Known limitations and next steps
 
